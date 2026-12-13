@@ -1,0 +1,306 @@
+import { useEffect, useState } from "react";
+import type { FormEvent } from "react";
+import { getProfile, updateProfile } from "../api";
+import type { UserProfile } from "../api";
+import { emptyProfile, profileToForm } from "../types";
+import type { ProfileForm } from "../types";
+import TagField from "./TagField";
+import ChoiceGroup from "./ChoiceGroup";
+import ResumeManager from "./ResumeManager";
+import CareerHistory from "./CareerHistory";
+
+export default function ProfileTab() {
+  const [profileForm, setProfileForm] = useState<ProfileForm>(emptyProfile);
+  const [profileLoading, setProfileLoading] = useState(false);
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+  const [careerRefreshKey, setCareerRefreshKey] = useState(0);
+
+  async function loadProfile() {
+    setProfileLoading(true);
+    try {
+      const profile = await getProfile();
+      setProfileForm(profileToForm(profile));
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Profil bilgileri yüklenemedi."
+      );
+    } finally {
+      setProfileLoading(false);
+    }
+  }
+
+  function updateField<K extends keyof ProfileForm>(
+    field: K,
+    value: ProfileForm[K]
+  ) {
+    setProfileForm((previous) => ({
+      ...previous,
+      [field]: value,
+    }));
+  }
+
+  async function handleProfileSave(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    setSuccess("");
+    setSavingProfile(true);
+
+    if (
+      profileForm.salary_min !== null &&
+      profileForm.salary_max !== null &&
+      profileForm.salary_min > profileForm.salary_max
+    ) {
+      setError("Minimum maaş, maksimum maaştan büyük olamaz.");
+      setSavingProfile(false);
+      return;
+    }
+
+    try {
+      const savedProfile = await updateProfile(profileForm);
+      setProfileForm(profileToForm(savedProfile));
+      setSuccess("Profil bilgilerin başarıyla kaydedildi.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Profil kaydedilemedi.");
+    } finally {
+      setSavingProfile(false);
+    }
+  }
+
+  useEffect(() => {
+    void loadProfile();
+  }, []);
+
+  return (
+    <>
+              <section className="dashboard-heading">
+                <div>
+                  <span className="welcome-tag">KİŞİSEL İŞ ASİSTANIN</span>
+                  <h1>İş arama profilin</h1>
+                  <p>
+                    Hedeflerini ve tercihlerini belirle. Sana uygun fırsatları
+                    bulmamıza yardımcı ol.
+                  </p>
+                </div>
+                <div className="profile-status">
+                  <span className="status-dot" />
+                  Profil düzenleme
+                </div>
+              </section>
+
+              {error && <div className="message error">{error}</div>}
+              {success && <div className="message success">{success}</div>}
+
+      <ResumeManager
+        onProfileUpdated={(profile: UserProfile) =>
+          setProfileForm(profileToForm(profile))
+        }
+        onCareerChanged={() => setCareerRefreshKey((key) => key + 1)}
+      />
+
+              {profileLoading ? (
+                <div className="profile-loading">
+                  <div className="spinner" />
+                  <p>Profil bilgilerin yükleniyor...</p>
+                </div>
+              ) : (
+                <form className="profile-form" onSubmit={handleProfileSave}>
+                  <section className="profile-section">  <div className="section-heading">
+                    <span className="section-number">01</span>
+                    <div>
+                      <h2>Kişisel bilgiler</h2>
+                      <p>Kendini ve profesyonel geçmişini kısaca tanıt.</p>
+                    </div>
+                  </div>
+
+                    <div className="profile-grid">
+                      <div className="profile-field">
+                        <label htmlFor="full_name">Ad soyad</label>
+                        <input
+                          id="full_name"
+                          value={profileForm.full_name ?? ""}
+                          onChange={(e) => updateField("full_name", e.target.value)}
+                          placeholder="Adın ve soyadın"
+                        />
+                      </div>
+
+                      <div className="profile-field">
+                        <label htmlFor="headline">Profesyonel başlık</label>
+                        <input
+                          id="headline"
+                          value={profileForm.headline ?? ""}
+                          onChange={(e) => updateField("headline", e.target.value)}
+                          placeholder="Örn. Product Manager, Accountant, Designer"
+                        />
+                      </div>
+
+                      <div className="profile-field full-width">
+                        <label htmlFor="summary">Hakkında</label>
+                        <textarea
+                          id="summary"
+                          rows={4}
+                          value={profileForm.summary ?? ""}
+                          onChange={(e) => updateField("summary", e.target.value)}
+                          placeholder="Deneyimini, uzmanlık alanlarını ve kariyer hedeflerini anlat..."
+                        />
+                      </div>
+
+                      <div className="profile-field">
+                        <label htmlFor="experience_level">Deneyim seviyesi</label>
+                        <select
+                          id="experience_level"
+                          value={profileForm.experience_level ?? ""}
+                          onChange={(e) => updateField("experience_level", e.target.value)}
+                        >
+                          <option value="">Seçiniz</option>
+                          <option value="intern">Stajyer</option>
+                          <option value="entry">Başlangıç (0-2 yıl)</option>
+                          <option value="junior">Junior</option>
+                          <option value="mid">Mid-level</option>
+                          <option value="senior">Senior</option>
+                          <option value="lead">Lead / Yönetici</option>
+                          <option value="executive">Executive</option>
+                        </select>
+                      </div>
+                    </div>
+                  </section>
+
+                  <section className="profile-section">
+                    <div className="section-heading">
+                      <span className="section-number">02</span>
+                      <div>
+                        <h2>Yetenekler ve hedefler</h2>
+                        <p>İş eşleştirmesinde kullanacağımız bilgileri ekle.</p>
+                      </div>
+                    </div>
+
+                    <div className="profile-stack">
+                      <TagField
+                        label="Beceriler"
+                        placeholder="Örn. Project Management"
+                        values={profileForm.skills}
+                        onChange={(values) => updateField("skills", values)}
+                      />
+                      <TagField
+                        label="Hedef pozisyonlar"
+                        placeholder="Örn. Business Analyst"
+                        values={profileForm.target_job_titles}
+                        onChange={(values) => updateField("target_job_titles", values)}
+                      />
+                      <TagField
+                        label="Tercih edilen lokasyonlar"
+                        placeholder="Örn. İstanbul, Germany, Remote"
+                        values={profileForm.preferred_locations}
+                        onChange={(values) => updateField("preferred_locations", values)}
+                      />
+                      <TagField
+                        label="Bildiğin diller"
+                        placeholder="Örn. English - B2"
+                        values={profileForm.languages}
+                        onChange={(values) => updateField("languages", values)}
+                      />
+                    </div>
+                  </section>
+
+                  <section className="profile-section">
+                    <div className="section-heading">
+                      <span className="section-number">03</span>
+                      <div>
+                        <h2>Çalışma tercihleri</h2>
+                        <p>Nasıl ve hangi koşullarda çalışmak istediğini belirt.</p>
+                      </div>
+                    </div>
+
+                    <div className="profile-stack">
+                      <ChoiceGroup
+                        label="Çalışma modeli"
+                        options={["remote", "hybrid", "office"]}
+                        values={profileForm.work_modes}
+                        onChange={(values) => updateField("work_modes", values)}
+                      />
+                      <ChoiceGroup
+                        label="İstihdam türü"
+                        options={["full-time", "part-time", "contract", "freelance", "internship"]}
+                        values={profileForm.employment_types}
+                        onChange={(values) => updateField("employment_types", values)}
+                      />
+                    </div>
+
+                    <div className="profile-grid salary-grid">
+                      <div className="profile-field">
+                        <label htmlFor="salary_min">Minimum maaş</label>
+                        <input
+                          id="salary_min"
+                          type="number"
+                          min="0"
+                          value={profileForm.salary_min ?? ""}
+                          onChange={(e) =>
+                            updateField(
+                              "salary_min",
+                              e.target.value === "" ? null : Number(e.target.value)
+                            )
+                          }
+                          placeholder="Örn. 3000"
+                        />
+                      </div>
+
+                      <div className="profile-field">
+                        <label htmlFor="salary_max">Maksimum maaş</label>
+                        <input
+                          id="salary_max"
+                          type="number"
+                          min="0"
+                          value={profileForm.salary_max ?? ""}
+                          onChange={(e) =>
+                            updateField(
+                              "salary_max",
+                              e.target.value === "" ? null : Number(e.target.value)
+                            )
+                          }
+                          placeholder="Örn. 5000"
+                        />
+                      </div>
+
+                      <div className="profile-field">
+                        <label htmlFor="salary_currency">Para birimi</label>
+                        <select
+                          id="salary_currency"
+                          value={profileForm.salary_currency}
+                          onChange={(e) => updateField("salary_currency", e.target.value)}
+                        >
+                          <option value="USD">USD</option>
+                          <option value="EUR">EUR</option>
+                          <option value="TRY">TRY</option>
+                          <option value="GBP">GBP</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <label className="relocation-option">
+                      <input
+                        type="checkbox"
+                        checked={profileForm.open_to_relocation}
+                        onChange={(e) => updateField("open_to_relocation", e.target.checked)}
+                      />
+                      <span>
+                        <strong>Taşınmaya açığım</strong>
+                        <small>Farklı bir şehir veya ülkeye taşınmayı değerlendirebilirim.</small>
+                      </span>
+                    </label>
+                  </section>
+
+      <CareerHistory refreshKey={careerRefreshKey} />
+
+                  <div className="profile-save-bar">
+                    <span>Değişikliklerini kaydetmeyi unutma.</span>
+                    <button className="save-profile-button" type="submit" disabled={savingProfile}>
+                      {savingProfile ? "Kaydediliyor..." : "Profili kaydet"}
+                      {!savingProfile && <span>→</span>}
+                    </button>
+                  </div>
+                </form>
+              )}
+    </>
+  );
+}

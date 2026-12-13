@@ -28,6 +28,21 @@ function isMatch(job: DetailJob): job is JobMatch {
   return "match_score" in job;
 }
 
+function stripHtml(value: string | null | undefined): string {
+  if (!value) return "";
+  const container = document.createElement("div");
+  container.innerHTML = value;
+  container.querySelectorAll("br").forEach((el) => el.replaceWith("\n"));
+  container
+    .querySelectorAll("p, li, h1, h2, h3, h4, div")
+    .forEach((el) => el.append("\n"));
+  return (container.textContent ?? "")
+    .replace(/\u00a0/g, " ")
+    .replace(/[ \t]+/g, " ")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
 export default function JobsTab() {
   const [jobs, setJobs] = useState<Job[]>([]);
   const [jobsLoading, setJobsLoading] = useState(false);
@@ -198,7 +213,7 @@ export default function JobsTab() {
             </>
           )}
 
-          {job.description && <p className="job-description-full">{job.description}</p>}
+          {stripHtml(job.description) && <p className="job-description-full">{stripHtml(job.description)}</p>}
 
           {job.skills?.length > 0 && (
             <div className="job-skills">
@@ -284,7 +299,7 @@ export default function JobsTab() {
                       {job.matched_skills.map((skill, index) => <span key={`${job.id}-matched-${index}`}>{skill}</span>)}
                     </div>
                   )}
-                  {job.description && <p className="job-description">{job.description.slice(0, 350)}{job.description.length > 350 ? "..." : ""}</p>}
+                  {stripHtml(job.description) && <p className="job-description">{stripHtml(job.description).slice(0, 350)}{stripHtml(job.description).length > 350 ? "..." : ""}</p>}
                   <div className="job-card-footer">
                     <button type="button" className="job-detail-button" onClick={() => setSelectedJob(job)}>Detay</button>
                     <a href={job.application_url} target="_blank" rel="noopener noreferrer" className="job-apply-link">İlanı görüntüle →</a>
@@ -346,7 +361,7 @@ export default function JobsTab() {
                     {job.work_mode && <span>{job.work_mode}</span>}
                     {job.employment_type && <span>{job.employment_type}</span>}
                   </div>
-                  {job.description && <p className="job-description">{job.description.slice(0, 350)}{job.description.length > 350 ? "..." : ""}</p>}
+                  {stripHtml(job.description) && <p className="job-description">{stripHtml(job.description).slice(0, 350)}{stripHtml(job.description).length > 350 ? "..." : ""}</p>}
                   {job.skills?.length > 0 && (
                     <div className="job-skills">
                       {job.skills.slice(0, 8).map((skill, index) => <span key={`${job.id}-skill-${index}`}>{skill}</span>)}

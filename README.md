@@ -31,6 +31,23 @@ docker compose exec -T \
 
 CI (`.github/workflows/ci.yml`) runs these tests, applies migrations on a fresh database with `alembic check`, and builds the frontend.
 
+## Application tracking
+
+Every job card offers **Kaydet** (saved) and **Başvurdum** (applied). Tracked jobs appear in the **Başvurularım** tab where the user can:
+
+- change status (`saved`, `applied`, `interview`, `offer`, `rejected`, `withdrawn`)
+- keep notes and a follow-up date
+- see the status timeline and open the original posting
+
+Applications store a snapshot of the job (title, company, URL, source), so the history survives job removal. The external application flow is unchanged; tracking is opt-in and manual.
+
+API endpoints:
+
+- `GET /api/applications` – current user's applications with events
+- `POST /api/applications` – track a job (`job_id`, optional `status`/`notes`)
+- `PATCH /api/applications/{id}` – update status, notes, follow-up date
+- `DELETE /api/applications/{id}` – remove a tracked application
+
 ## Database migrations
 
 Alembic lives in `backend/alembic/`. Existing databases created before Alembic must be stamped once:
@@ -87,6 +104,6 @@ Scan attempts are recorded in the `source_sync_events` table by the collector.
 - `backend/app/models/`: SQLAlchemy models (`source_sync.py`, `source_sync_event.py`, ...)
 - `backend/app/services/`: job collection, matching and CV analysis
 - `frontend/src/App.tsx`: app shell, session handling and tab routing
-- `frontend/src/components/`: `AuthScreen`, `ProfileTab`, `ResumeManager`, `CareerHistory`, `JobsTab`, `AdminPanel`
+- `frontend/src/components/`: `AuthScreen`, `ProfileTab`, `ResumeManager`, `CareerHistory`, `JobsTab`, `ApplicationsTab`, `AdminPanel`
 - `frontend/src/types.ts`: shared frontend types and profile form helpers
 - `docker-compose.yml`: local stack (db, redis, api, worker, beat, frontend)

@@ -1802,3 +1802,217 @@ button {
     flex: 1;
   }
 }
+
+.job-actions-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+
+.job-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.job-actions button {
+  border: none;
+  border-radius: 10px;
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.job-actions button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.job-save-button {
+  color: #1f3a68;
+  background: #e8eef9;
+}
+
+.job-applied-button {
+  color: white;
+  background: #1f3a68;
+}
+
+.app-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.app-status.saved {
+  color: #1f5bc4;
+  background: #eaf1fd;
+}
+
+.app-status.applied {
+  color: #146c43;
+  background: #e3f7eb;
+}
+
+.app-status.interview {
+  color: #8a5a00;
+  background: #fff4dc;
+}
+
+.app-status.offer {
+  color: #146c43;
+  background: #d8f3e3;
+}
+
+.app-status.rejected {
+  color: #b3261e;
+  background: #fdeceb;
+}
+
+.app-status.withdrawn {
+  color: #566079;
+  background: #eef1f7;
+}
+
+.applications-section {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.applications-section .empty-state {
+  padding: 32px;
+  text-align: center;
+  color: #6d7891;
+  background: white;
+  border: 1px dashed #d7deeb;
+  border-radius: 16px;
+}
+
+.applications-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.application-card {
+  padding: 20px;
+  background: white;
+  border: 1px solid #e3e8f2;
+  border-radius: 16px;
+  box-shadow: 0 10px 30px rgba(23, 32, 51, 0.05);
+}
+
+.application-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.application-card-header h3 {
+  margin: 0 0 4px;
+  font-size: 17px;
+  color: #172033;
+}
+
+.application-card-header p {
+  margin: 0;
+  color: #6d7891;
+  font-size: 14px;
+}
+
+.application-card-header select {
+  border: 1px solid #d7deeb;
+  border-radius: 10px;
+  padding: 8px 12px;
+  background: #f7f9fd;
+  font-weight: 600;
+  color: #172033;
+}
+
+.application-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  margin: 14px 0;
+  font-size: 12px;
+  color: #6d7891;
+}
+
+.application-meta a {
+  color: #1f5bc4;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.application-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.application-fields textarea {
+  width: 100%;
+  resize: vertical;
+}
+
+.application-save-button {
+  margin-top: 8px;
+  border: none;
+  border-radius: 10px;
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  color: white;
+  background: #1f3a68;
+}
+
+.application-save-button:disabled,
+.application-delete-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.application-timeline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.application-timeline span {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #f2f5fb;
+  color: #48526b;
+  font-size: 12px;
+}
+
+.application-delete-button {
+  margin-top: 14px;
+  border: none;
+  background: none;
+  padding: 0;
+  color: #b3261e;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.application-delete-button:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 720px) {
+  .application-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .application-card-header {
+    flex-direction: column;
+  }
+}

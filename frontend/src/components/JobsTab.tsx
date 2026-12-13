@@ -1,6 +1,26 @@
 import { useEffect, useState } from "react";
-import { getJobMatches, getJobs } from "../api";
-import type { Job, JobMatch, JobSearchParams } from "../api";
+import {
+  getApplications,
+  getJobMatches,
+  getJobs,
+  saveApplication,
+} from "../api";
+import type {
+  Application,
+  ApplicationStatus,
+  Job,
+  JobMatch,
+  JobSearchParams,
+} from "../api";
+
+const applicationStatusLabels: Record<ApplicationStatus, string> = {
+  saved: "Kaydedildi",
+  applied: "Başvuruldu",
+  interview: "Mülakat",
+  offer: "Teklif",
+  rejected: "Reddedildi",
+  withdrawn: "Vazgeçildi",
+};
 
 export default function JobsTab() {
   const [jobs, setJobs] = useState<Job[]>([]);
@@ -18,6 +38,91 @@ export default function JobsTab() {
   const [matchesTotal, setMatchesTotal] = useState(0);
   const [matchesPage, setMatchesPage] = useState(1);
   const [matchesTotalPages, setMatchesTotalPages] = useState(1);
+
+  const [applications, setApplications] = useState<
+    Record<string, Application>
+  >({});
+  const [savingApplicationJobId, setSavingApplicationJobId] = useState<
+    string | null
+  >(null);
+  const [applicationMessage, setApplicationMessage] = useState("");
+
+  async function loadApplications() {
+    try {
+      const data = await getApplications();
+      const byJobId: Record<string, Application> = {};
+
+      data.forEach((application) => {
+        if (application.job_id) {
+          byJobId[application.job_id] = application;
+        }
+      });
+
+      setApplications(byJobId);
+    } catch {
+      // Başvuru durumları yüklenemezse ilanlar yine gösterilir.
+    }
+  }
+
+  async function handleTrackJob(
+    job: Job,
+    status: "saved" | "applied"
+  ) {
+    setSavingApplicationJobId(job.id);
+    setApplicationMessage("");
+
+    try {
+      const application = await saveApplication(job.id, status);
+      setApplications((previous) => ({
+        ...previous,
+        [job.id]: application,
+      }));
+      setApplicationMessage(
+        status === "applied"
+          ? "Başvuru kaydedildi. Başvurularım sekmesinden takip edebilirsin."
+          : "İlan kaydedildi. Başvurularım sekmesinden takip edebilirsin."
+      );
+    } catch (err) {
+      setApplicationMessage(
+        err instanceof Error ? err.message : "Kayıt oluşturulamadı."
+      );
+    } finally {
+      setSavingApplicationJobId(null);
+    }
+  }
+
+  function renderApplicationActions(job: Job) {
+    const application = applications[job.id];
+
+    if (application) {
+      return (
+        <span className={`app-status ${application.status}`}>
+          {applicationStatusLabels[application.status]}
+        </span>
+      );
+    }
+
+    return (
+      <div className="job-actions">
+        <button
+          type="button"
+          className="job-save-button"
+          disabled={savingApplicationJobId === job.id}
+          onClick={() => void handleTrackJob(job, "saved")}
+        >
+          Kaydet
+        </button>
+        <button
+          type="button"
+          className="job-applied-button"
+          disabled={savingApplicationJobId === job.id}
+          onClick={() => void handleTrackJob(job, "applied")}
+        >
+          {savingApplicationJobId === job.id ? "Kaydediliyor..." : "Başvurdum"}
+        </button>
+      </div>
+    );
+  }
 
   const [jobFilters, setJobFilters] = useState<JobSearchParams>({
     search: "",
@@ -76,6 +181,7 @@ export default function JobsTab() {
 
   useEffect(() => {
     void loadJobMatches(1);
+    void loadApplications();
   }, []);
 
   return (
@@ -112,6 +218,10 @@ export default function JobsTab() {
                   Tüm İlanlar
                 </button>
               </div>
+
+              {applicationMessage && (
+                <div className="message success">{applicationMessage}</div>
+              )}
 
               {jobsView === "matches" && (
                 <div className="matches-section">
@@ -205,6 +315,10 @@ export default function JobsTab() {
                           >
                             İlanı görüntüle →
                           </a>
+
+                          <div className="job-actions-row">
+                            {renderApplicationActions(job)}
+                          </div>
                         </article>
                       ))}
                     </div>
@@ -359,6 +473,10 @@ export default function JobsTab() {
                           >
                             İlanı görüntüle →
                           </a>
+
+                          <div className="job-actions-row">
+                            {renderApplicationActions(job)}
+                          </div>
                         </article>
                       ))}
                     </div>

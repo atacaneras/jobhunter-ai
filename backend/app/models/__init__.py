@@ -6,6 +6,7 @@ from app.models.career import WorkExperience, Education, Certification
 from app.models.job import Job
 from app.models.source_sync import SourceSyncState
 from app.models.source_sync_event import SourceSyncEvent
+from app.models.application import Application, ApplicationEvent
 
 __all__ = [
     "Base",
@@ -18,4 +19,6 @@ __all__ = [
     "Job",
     "SourceSyncState",
     "SourceSyncEvent",
+    "Application",
+    "ApplicationEvent",
 ]

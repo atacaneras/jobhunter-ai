@@ -4,10 +4,11 @@ import type { User } from "./api";
 import AuthScreen from "./components/AuthScreen";
 import ProfileTab from "./components/ProfileTab";
 import JobsTab from "./components/JobsTab";
+import ApplicationsTab from "./components/ApplicationsTab";
 import AdminPanel from "./components/AdminPanel";
 import "./style.css";
 
-type Tab = "profile" | "jobs" | "admin";
+type Tab = "profile" | "jobs" | "applications" | "admin";
 
 function App() {
   const [user, setUser] = useState<User | null>(null);
@@ -103,6 +104,14 @@ function App() {
             İş İlanları
           </button>
 
+          <button
+            type="button"
+            className={activeTab === "applications" ? "active" : ""}
+            onClick={() => setActiveTab("applications")}
+          >
+            Başvurularım
+          </button>
+
           {user.is_admin && (
             <button
               type="button"
@@ -116,6 +125,7 @@ function App() {
 
         {activeTab === "profile" && <ProfileTab />}
         {activeTab === "jobs" && <JobsTab />}
+        {activeTab === "applications" && <ApplicationsTab />}
         {activeTab === "admin" && user.is_admin && <AdminPanel />}
       </div>
     </main>

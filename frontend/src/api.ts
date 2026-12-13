@@ -481,6 +481,81 @@ export async function getJobMatches(
     true
   );
 }
+
+export type ApplicationStatus =
+  | "saved"
+  | "applied"
+  | "interview"
+  | "offer"
+  | "rejected"
+  | "withdrawn";
+
+export interface ApplicationEvent {
+  id: number;
+  status: ApplicationStatus;
+  note: string | null;
+  created_at: string;
+}
+
+export interface Application {
+  id: string;
+  job_id: string | null;
+  job_title: string;
+  company: string;
+  application_url: string;
+  source: string;
+  status: ApplicationStatus;
+  notes: string | null;
+  applied_at: string | null;
+  follow_up_at: string | null;
+  created_at: string;
+  updated_at: string;
+  events: ApplicationEvent[];
+}
+
+export async function getApplications() {
+  return request<Application[]>("/applications", {}, true);
+}
+
+export async function saveApplication(
+  jobId: string,
+  status: ApplicationStatus = "saved"
+) {
+  return request<Application>(
+    "/applications",
+    {
+      method: "POST",
+      body: JSON.stringify({ job_id: jobId, status }),
+    },
+    true
+  );
+}
+
+export async function updateApplication(
+  applicationId: string,
+  data: {
+    status?: ApplicationStatus;
+    notes?: string | null;
+    follow_up_at?: string | null;
+  }
+) {
+  return request<Application>(
+    `/applications/${applicationId}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify(data),
+    },
+    true
+  );
+}
+
+export async function deleteApplication(applicationId: string) {
+  return request<void>(
+    `/applications/${applicationId}`,
+    { method: "DELETE" },
+    true
+  );
+}
 export interface SourceSyncEvent {
   id: number;
   source: string;

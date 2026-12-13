@@ -1,3 +1,4 @@
+import re
 from html.parser import HTMLParser
 from datetime import datetime
 
@@ -22,6 +23,13 @@ def to_int(value) -> int | None:
         return None
 
 
+BLOCK_TAGS = {
+    "p", "div", "li", "ul", "ol", "tr", "table", "section", "article",
+    "header", "footer", "blockquote",
+    "h1", "h2", "h3", "h4", "h5", "h6",
+}
+
+
 class HTMLTextParser(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
@@ -32,8 +40,25 @@ class HTMLTextParser(HTMLParser):
         if text:
             self.parts.append(text)
 
+    def handle_starttag(self, tag, attrs):
+        if tag == "br":
+            self.parts.append("\n")
+        elif tag in BLOCK_TAGS:
+            self.parts.append("\n")
+            if tag == "li":
+                self.parts.append("•")
+
+    def handle_endtag(self, tag):
+        if tag in BLOCK_TAGS:
+            self.parts.append("\n")
+
     def get_text(self):
-        return " ".join(self.parts)
+        text = " ".join(self.parts)
+        text = re.sub(r"[ \t\r]+", " ", text)
+        text = re.sub(r" *\n *", "\n", text)
+        text = re.sub(r"\n{3,}", "\n\n", text)
+        text = re.sub(r"•\n", "• ", text)
+        return text.strip()
 
 
 def clean_html(value: str | None) -> str | None:

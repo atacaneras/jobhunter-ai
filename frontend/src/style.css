@@ -2030,7 +2030,7 @@ button {
 .job-modal-header h2 { margin:4px 0; font-size:24px; color:#172033; }
 .job-modal-header p { margin:0; color:#6d7891; }
 .job-modal-close { border:none; background:#eef1f7; color:#172033; padding:8px 14px; border-radius:10px; font-weight:600; cursor:pointer; }
-.job-description-full { white-space:pre-wrap; line-height:1.7; color:#344054; margin:16px 0; }
+.job-description-full { white-space:pre-wrap; line-height:1.7; color:#344054; margin:7px 0; }
 .job-modal-footer { display:flex; justify-content:space-between; align-items:center; gap:16px; margin-top:20px; padding-top:16px; border-top:1px solid #e8ecf4; }
 .match-score-large { margin:10px 0; display:inline-block; }
 

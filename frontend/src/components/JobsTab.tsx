@@ -33,6 +33,7 @@ function stripHtml(value: string | null | undefined): string {
   const container = document.createElement("div");
   container.innerHTML = value;
   container.querySelectorAll("br").forEach((el) => el.replaceWith("\n"));
+  container.querySelectorAll("li").forEach((el) => el.prepend("• "));
   container
     .querySelectorAll("p, li, h1, h2, h3, h4, div")
     .forEach((el) => el.append("\n"));
@@ -213,7 +214,16 @@ export default function JobsTab() {
             </>
           )}
 
-          {stripHtml(job.description) && <p className="job-description-full">{stripHtml(job.description)}</p>}
+          {stripHtml(job.description).split("\n").filter((line) => line.trim()).length > 0 && (
+            <div>
+              {stripHtml(job.description)
+                .split("\n")
+                .filter((line) => line.trim())
+                .map((line, index) => (
+                  <p key={index} className="job-description-full">{line}</p>
+                ))}
+            </div>
+          )}
 
           {job.skills?.length > 0 && (
             <div className="job-skills">

@@ -87,7 +87,17 @@ def _build_match_items(db: Session, profile: UserProfile, user_id: UUID) -> list
 
 
 def _get_match_items(db: Session, profile: UserProfile, user_id: UUID) -> list[dict]:
-    key = (str(user_id), str(profile.updated_at), str(profile.id))
+    profile_key = (
+        str(profile.id),
+        str(getattr(profile, "updated_at", "")),
+        str(profile.skills),
+        str(profile.target_job_titles),
+        str(profile.preferred_locations),
+        str(profile.work_modes),
+        str(profile.experience_level),
+        str(profile.open_to_relocation),
+    )
+    key = (str(user_id), profile_key)
     now = time.monotonic()
     cached = _MATCH_CACHE.get(key)
     if cached and now - cached[0] < MATCH_CACHE_TTL_SECONDS:

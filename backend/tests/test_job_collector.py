@@ -170,3 +170,29 @@ def test_full_sync_skips_missing_logic_for_snapshot_sources(
     state = db_session.get(SourceSyncState, "fake-source")
     assert state.last_status == "success"
     assert state.last_successful_full_sync_at is None
+
+
+def test_collect_jobs_filters_by_source_name(db_session, monkeypatch):
+    calls = []
+
+    class NamedSource(FakeSource):
+        def __init__(self, name):
+            super().__init__([build_job_data(name + "-1")])
+            self.name = name
+
+        async def search(self, query="", location=None, page=1, max_pages=None):
+            calls.append(self.name)
+            return await super().search(query, location, page, max_pages)
+
+    monkeypatch.setattr(
+        collector,
+        "get_sources",
+        lambda: [NamedSource("a"), NamedSource("b")],
+    )
+
+    result = asyncio.run(
+        collector.collect_jobs(db_session, source_name="a")
+    )
+
+    assert calls == ["a"]
+    assert result["created"] == 1

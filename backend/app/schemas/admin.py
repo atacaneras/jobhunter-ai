@@ -26,6 +26,8 @@ class SourceStatusResponse(BaseModel):
     active_jobs: int
     total_jobs: int
     consecutive_failures: int
+    success_rate_24h: float | None
+    runs_24h: int
     events: list[SourceSyncEventResponse]
 
 

@@ -4,6 +4,7 @@ import {
   getCollectionTaskStatus,
   getSourceEvents,
   triggerJobCollection,
+  triggerSourceSync,
 } from "../api";
 import type { SourceStatus, SourceSyncEvent } from "../api";
 
@@ -57,6 +58,7 @@ export default function AdminPanel() {
   const [taskId, setTaskId] = useState("");
   const [taskStatus, setTaskStatus] = useState("");
   const [startingSync, setStartingSync] = useState<"normal" | "full" | null>(null);
+  const [syncingSource, setSyncingSource] = useState<string | null>(null);
 
   const loadSources = useCallback(async () => {
     setLoading(true);
@@ -131,6 +133,22 @@ export default function AdminPanel() {
       setError(err instanceof Error ? err.message : "Tarama başlatılamadı.");
     } finally {
       setStartingSync(null);
+    }
+  }
+
+  async function startSourceSync(source: string) {
+    setSyncingSource(source);
+    setError("");
+    setSuccess("");
+    setTaskStatus("");
+    try {
+      const task = await triggerSourceSync(source, false);
+      setTaskId(task.task_id);
+      setTaskStatus(task.status.toUpperCase());
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Kaynak taraması başlatılamadı.");
+    } finally {
+      setSyncingSource(null);
     }
   }
 
@@ -222,10 +240,11 @@ export default function AdminPanel() {
                 <th>Kaynak</th>
                 <th>Son tarama</th>
                 <th>Durum</th>
+                <th>24s başarı</th>
                 <th>Son tur ilan</th>
-                <th>Aktif / Toplam ilan</th>
+                <th>Aktif / Toplam</th>
                 <th>Son tam tarama</th>
-                <th>Geçmiş</th>
+                <th>İşlem</th>
               </tr>
             </thead>
             <tbody>
@@ -239,7 +258,7 @@ export default function AdminPanel() {
                       </small>
                     )}
                   </td>
-                  <td>{formatDate(source.last_attempt_at)}</td>
+                                    <td>{formatDate(source.last_attempt_at)}</td>
                   <td>
                     <span className={statusClass(source.last_status)}>
                       {statusLabel(source.last_status)}
@@ -250,26 +269,41 @@ export default function AdminPanel() {
                       </small>
                     )}
                   </td>
+                  <td>
+                    {source.success_rate_24h === null
+                      ? "—"
+                      : `%${source.success_rate_24h} (${source.runs_24h})`}
+                  </td>
                   <td>{source.last_jobs_count}</td>
                   <td>
                     {source.active_jobs} / {source.total_jobs}
                   </td>
                   <td>{formatDate(source.last_successful_full_sync_at)}</td>
                   <td>
-                    <button
-                      type="button"
-                      className="admin-history-button"
-                      onClick={() => void toggleHistory(source.source)}
-                    >
-                      {expanded === source.source ? "Kapat" : "Hata geçmişi"}
-                    </button>
+                    <div className="admin-row-actions">
+                      <button
+                        type="button"
+                        className="admin-history-button"
+                        disabled={syncingSource === source.source || taskId !== ""}
+                        onClick={() => void startSourceSync(source.source)}
+                      >
+                        {syncingSource === source.source ? "..." : "Tara"}
+                      </button>
+                      <button
+                        type="button"
+                        className="admin-history-button"
+                        onClick={() => void toggleHistory(source.source)}
+                      >
+                        {expanded === source.source ? "Kapat" : "Geçmiş"}
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}
 
               {expanded && (
                 <tr className="admin-history-row">
-                  <td colSpan={7}>
+                  <td colSpan={8}>
                     {historyLoading === expanded ? (
                       <p>Hata geçmişi yükleniyor...</p>
                     ) : (

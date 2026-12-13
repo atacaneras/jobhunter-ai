@@ -577,6 +577,8 @@ export interface SourceStatus {
   active_jobs: number;
   total_jobs: number;
   consecutive_failures: number;
+  success_rate_24h: number | null;
+  runs_24h: number;
   events: SourceSyncEvent[];
 }
 
@@ -611,6 +613,20 @@ export async function triggerJobCollection(fullSync = false) {
     status: string;
   }>(
     `/jobs/collect?full_sync=${fullSync ? "true" : "false"}`,
+    { method: "POST" },
+    true
+  );
+}
+
+export async function triggerSourceSync(source: string, fullSync = false) {
+  return request<{
+    message: string;
+    task_id: string;
+    source: string;
+    full_sync: boolean;
+    status: string;
+  }>(
+    `/admin/sources/${encodeURIComponent(source)}/sync?full_sync=${fullSync ? "true" : "false"}`,
     { method: "POST" },
     true
   );

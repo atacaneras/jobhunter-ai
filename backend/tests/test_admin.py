@@ -123,3 +123,29 @@ def test_source_events_endpoint_respects_limit(
     events = response.json()
     assert len(events) == 3
     assert events[0]["jobs_count"] == 0
+
+
+def test_admin_can_trigger_single_source_sync(client, admin_headers, monkeypatch):
+    calls = {}
+
+    class DummyTask:
+        id = "task-source-1"
+
+    def fake_delay(*, full_sync=False, source_name=None):
+        calls["full_sync"] = full_sync
+        calls["source_name"] = source_name
+        return DummyTask()
+
+    monkeypatch.setattr(
+        "app.api.routes.admin.collect_jobs_task.delay",
+        fake_delay,
+    )
+
+    response = client.post(
+        "/api/admin/sources/arbeitnow/sync",
+        headers=admin_headers,
+    )
+
+    assert response.status_code == 200
+    assert calls == {"full_sync": False, "source_name": "arbeitnow"}
+    assert response.json()["source"] == "arbeitnow"

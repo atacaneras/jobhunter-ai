@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from sqlalchemy.orm import Session
 
@@ -9,6 +9,8 @@ from app.services.job_sources.arbeitnow import ArbeitnowSource
 from app.services.job_sources.himalayas import HimalayasSource
 from app.services.job_sources.remoteok import RemoteOKSource
 from app.services.job_sources.base import JobSource
+
+EVENT_RETENTION_DAYS = 30
 
 
 def get_sources() -> list[JobSource]:
@@ -92,28 +94,47 @@ def mark_source_failed(
     db.commit()
 
 
+def cleanup_old_events(db: Session, source_name: str) -> None:
+    cutoff = datetime.now(timezone.utc) - timedelta(days=EVENT_RETENTION_DAYS)
+
+    (
+        db.query(SourceSyncEvent)
+        .filter(
+            SourceSyncEvent.source == source_name,
+            SourceSyncEvent.started_at < cutoff,
+        )
+        .delete(synchronize_session=False)
+    )
+
+
 async def collect_jobs(
     db: Session,
     query: str = "",
     location: str | None = None,
     page: int = 1,
     full_sync: bool = False,
+    source_name: str | None = None,
 ) -> dict:
     created_count = 0
     updated_count = 0
     missing_count = 0
     failed_sources = []
 
-    for source in get_sources():
+    sources = get_sources()
+
+    if source_name is not None:
+        sources = [source for source in sources if source.name == source_name]
+
+        if not sources:
+            raise ValueError(f"Unknown source: {source_name}")
+
+    for source in sources:
         now = datetime.now(timezone.utc)
 
-        # Tarama denemesini başlamadan kaydet.
         state = _get_or_create_state(db, source.name)
-
         state.last_attempt_at = now
         state.last_status = "running"
         state.last_error = None
-
         db.commit()
 
         event = _start_event(db, source.name, now)
@@ -129,28 +150,16 @@ async def collect_jobs(
 
             if source_full_sync and not jobs.complete:
                 error = "Full source scan was incomplete."
-
                 mark_source_failed(db, source.name, error, event)
-
-                failed_sources.append({
-                    "source": source.name,
-                    "error": error,
-                })
+                failed_sources.append({"source": source.name, "error": error})
                 continue
 
         except Exception as exc:
             error = str(exc)
-
             mark_source_failed(db, source.name, error, event)
-
-            failed_sources.append({
-                "source": source.name,
-                "error": error,
-            })
+            failed_sources.append({"source": source.name, "error": error})
             continue
 
-        # Boş tam tarama kontrolü:
-        # Daha önce ilan varsa, boş sonuçla ilanları pasife alma.
         if source_full_sync and not jobs.jobs:
             existing_count = (
                 db.query(Job)
@@ -163,62 +172,50 @@ async def collect_jobs(
                     "Full scan returned zero jobs. "
                     "Existing jobs were preserved."
                 )
-
                 mark_source_failed(db, source.name, error, event)
-
-                failed_sources.append({
-                    "source": source.name,
-                    "error": error,
-                })
+                failed_sources.append({"source": source.name, "error": error})
                 continue
 
         now = datetime.now(timezone.utc)
-
         seen_source_ids = set()
         seen_urls = set()
-
         processed_source_ids = set()
         processed_urls = set()
 
         try:
             for job_data in jobs.jobs:
-                source_job_id = job_data.source_job_id
+                job_source_id = job_data.source_job_id
                 application_url = str(job_data.application_url)
 
-                # Aynı tarama içerisindeki mükerrer ilanları atla.
                 if (
-                    (source_job_id and source_job_id in processed_source_ids)
+                    (job_source_id and job_source_id in processed_source_ids)
                     or application_url in processed_urls
                 ):
                     continue
 
-                if source_job_id:
-                    processed_source_ids.add(source_job_id)
-
+                if job_source_id:
+                    processed_source_ids.add(job_source_id)
                 processed_urls.add(application_url)
 
                 data = job_data.model_dump()
                 data["application_url"] = application_url
 
-                if source_job_id:
-                    seen_source_ids.add(source_job_id)
-
+                if job_source_id:
+                    seen_source_ids.add(job_source_id)
                 seen_urls.add(application_url)
 
                 existing_job = None
 
-                # Önce kaynak ilan kimliğiyle kontrol et.
-                if source_job_id:
+                if job_source_id:
                     existing_job = (
                         db.query(Job)
                         .filter(
                             Job.source == source.name,
-                            Job.source_job_id == source_job_id,
+                            Job.source_job_id == job_source_id,
                         )
                         .first()
                     )
 
-                # Kimlik bulunamazsa başvuru URL'siyle kontrol et.
                 if existing_job is None:
                     existing_job = (
                         db.query(Job)
@@ -236,9 +233,7 @@ async def collect_jobs(
                     existing_job.last_seen_at = now
                     existing_job.missing_count = 0
                     existing_job.is_active = True
-
                     updated_count += 1
-
                 else:
                     db.add(
                         Job(
@@ -247,11 +242,8 @@ async def collect_jobs(
                             missing_count=0,
                         )
                     )
-
                     created_count += 1
 
-            # Yalnızca başarılı ve eksiksiz tam taramada
-            # aktif olup kaynakta bulunamayan ilanları say.
             if source_full_sync:
                 existing_jobs = (
                     db.query(Job)
@@ -273,13 +265,10 @@ async def collect_jobs(
                     existing.missing_count += 1
                     missing_count += 1
 
-                    # Üç başarılı tam taramada bulunamazsa pasife al.
                     if existing.missing_count >= 3:
                         existing.is_active = False
 
-            # Kaynak tarama geçmişini güncelle.
             state = _get_or_create_state(db, source.name)
-
             state.last_status = "success"
             state.last_error = None
             state.last_jobs_count = len(jobs.jobs)
@@ -288,16 +277,13 @@ async def collect_jobs(
                 state.last_successful_full_sync_at = now
 
             _finish_event(event, "success", jobs_count=len(jobs.jobs))
-
+            cleanup_old_events(db, source.name)
             db.commit()
 
         except Exception as exc:
             db.rollback()
-
             error = str(exc)
-
             mark_source_failed(db, source.name, error, event)
-
             raise
 
     return {

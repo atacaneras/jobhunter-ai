@@ -2016,3 +2016,5 @@ button {
     flex-direction: column;
   }
 }
+
+.admin-row-actions { display: flex; gap: 8px; flex-wrap: wrap; }

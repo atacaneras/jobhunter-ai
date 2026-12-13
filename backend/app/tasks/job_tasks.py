@@ -1,4 +1,4 @@
-﻿import asyncio
+import asyncio
 
 from app.core.celery_app import celery_app
 from app.core.database import SessionLocal
@@ -10,7 +10,7 @@ from app.services.job_collector import collect_jobs
     bind=True,
     max_retries=2,
 )
-def collect_jobs_task(self, full_sync: bool = False):
+def collect_jobs_task(self, full_sync: bool = False, source_name: str | None = None):
     db = SessionLocal()
 
     try:
@@ -18,6 +18,7 @@ def collect_jobs_task(self, full_sync: bool = False):
             collect_jobs(
                 db=db,
                 full_sync=full_sync,
+                source_name=source_name,
             )
         )
 
@@ -29,6 +30,7 @@ def collect_jobs_task(self, full_sync: bool = False):
         return {
             "status": "completed",
             "full_sync": full_sync,
+            "source_name": source_name,
             **result,
         }
 

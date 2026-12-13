@@ -19,6 +19,39 @@ A generic, multi-user job discovery and application assistant. Users configure t
 
 Stop with `docker compose down`. To also delete the local database volume, use `docker compose down -v`.
 
+## Tests
+
+Backend tests use a dedicated PostgreSQL database whose name ends in `_test` (created automatically if missing):
+
+```bash
+docker compose exec -T \
+  -e TEST_DATABASE_URL=postgresql+psycopg://jobhunter:jobhunter_dev@db:5432/jobhunter_test \
+  backend pytest -q
+```
+
+CI (`.github/workflows/ci.yml`) runs these tests, applies migrations on a fresh database with `alembic check`, and builds the frontend.
+
+## Database migrations
+
+Alembic lives in `backend/alembic/`. Existing databases created before Alembic must be stamped once:
+
+```bash
+docker compose exec -T backend alembic stamp head
+```
+
+Fresh databases:
+
+```bash
+docker compose exec -T backend alembic upgrade head
+```
+
+After changing a model, generate and apply a migration:
+
+```bash
+docker compose exec -T backend alembic revision --autogenerate -m "describe change"
+docker compose exec -T backend alembic upgrade head
+```
+
 ## Admin panel
 
 Admin users (`users.is_admin = true`) get an **Admin** tab in the frontend. It shows, for every job source:

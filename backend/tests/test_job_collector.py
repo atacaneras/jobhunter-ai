@@ -1,0 +1,138 @@
+import asyncio
+from datetime import datetime, timezone
+
+from app.models.job import Job
+from app.models.source_sync import SourceSyncState
+from app.models.source_sync_event import SourceSyncEvent
+from app.schemas.job import JobCreate
+from app.services.job_sources.base import JobSearchResult, JobSource
+import app.services.job_collector as collector
+
+
+class FakeSource(JobSource):
+    name = "fake-source"
+
+    def __init__(self, jobs: list[JobCreate], complete: bool = True):
+        self.jobs = jobs
+        self.complete = complete
+        self.error: Exception | None = None
+        self.calls = 0
+
+    async def search(self, query="", location=None, page=1, max_pages=None):
+        self.calls += 1
+
+        if self.error is not None:
+            raise self.error
+
+        return JobSearchResult(jobs=self.jobs, complete=self.complete)
+
+
+def build_job_data(source_job_id: str = "job-1") -> JobCreate:
+    return JobCreate(
+        source="fake-source",
+        source_job_id=source_job_id,
+        title="Backend Developer",
+        company="Example Co",
+        application_url=f"https://example.com/jobs/{source_job_id}",
+        skills=["Python"],
+    )
+
+
+def test_collect_creates_and_updates_jobs(db_session, monkeypatch):
+    fake_source = FakeSource([build_job_data()])
+    monkeypatch.setattr(collector, "get_sources", lambda: [fake_source])
+
+    result = asyncio.run(collector.collect_jobs(db_session))
+
+    assert result["created"] == 1
+    assert result["updated"] == 0
+    assert result["failed_sources"] == []
+
+    assert db_session.query(Job).count() == 1
+
+    state = db_session.get(SourceSyncState, "fake-source")
+    assert state.last_status == "success"
+    assert state.last_jobs_count == 1
+    assert state.last_error is None
+
+    event = (
+        db_session.query(SourceSyncEvent)
+        .filter(SourceSyncEvent.source == "fake-source")
+        .one()
+    )
+    assert event.status == "success"
+    assert event.jobs_count == 1
+    assert event.finished_at is not None
+    assert event.duration_ms is not None
+
+    second_result = asyncio.run(collector.collect_jobs(db_session))
+
+    assert second_result["created"] == 0
+    assert second_result["updated"] == 1
+    assert db_session.query(Job).count() == 1
+    assert db_session.query(SourceSyncEvent).count() == 2
+
+
+def test_collect_records_failure(db_session, monkeypatch):
+    fake_source = FakeSource([])
+    fake_source.error = RuntimeError("network down")
+
+    monkeypatch.setattr(collector, "get_sources", lambda: [fake_source])
+
+    result = asyncio.run(collector.collect_jobs(db_session))
+
+    assert result["failed_sources"] == [
+        {"source": "fake-source", "error": "network down"}
+    ]
+
+    state = db_session.get(SourceSyncState, "fake-source")
+    assert state.last_status == "failed"
+    assert state.last_error == "network down"
+
+    event = (
+        db_session.query(SourceSyncEvent)
+        .filter(SourceSyncEvent.source == "fake-source")
+        .one()
+    )
+    assert event.status == "failed"
+    assert event.error == "network down"
+    assert event.finished_at is not None
+
+
+def test_full_sync_with_empty_result_preserves_existing_jobs(
+    db_session,
+    monkeypatch,
+):
+    existing = Job(
+        source="fake-source",
+        source_job_id="existing-1",
+        title="Existing Job",
+        company="Example Co",
+        application_url="https://example.com/jobs/existing-1",
+        skills=[],
+        is_active=True,
+        last_seen_at=datetime.now(timezone.utc),
+    )
+    db_session.add(existing)
+    db_session.commit()
+
+    fake_source = FakeSource([])
+    monkeypatch.setattr(collector, "get_sources", lambda: [fake_source])
+
+    result = asyncio.run(collector.collect_jobs(db_session, full_sync=True))
+
+    assert result["failed_sources"][0]["source"] == "fake-source"
+
+    db_session.refresh(existing)
+    assert existing.is_active is True
+
+    state = db_session.get(SourceSyncState, "fake-source")
+    assert state.last_status == "failed"
+
+    event = (
+        db_session.query(SourceSyncEvent)
+        .filter(SourceSyncEvent.source == "fake-source")
+        .one()
+    )
+    assert event.status == "failed"
+    assert "zero jobs" in event.error

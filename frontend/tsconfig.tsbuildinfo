@@ -1,1 +1,1 @@
-{"root":["./src/app.tsx","./src/api.ts","./src/main.tsx","./src/vite-env.d.ts"],"version":"5.9.3"}
+{"root":["./src/app.tsx","./src/api.ts","./src/main.tsx","./src/types.ts","./src/vite-env.d.ts","./src/components/adminpanel.tsx","./src/components/authscreen.tsx","./src/components/careerhistory.tsx","./src/components/choicegroup.tsx","./src/components/jobstab.tsx","./src/components/profiletab.tsx","./src/components/resumemanager.tsx","./src/components/tagfield.tsx"],"version":"5.9.3"}

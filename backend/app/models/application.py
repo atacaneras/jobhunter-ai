@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.types import Uuid
 
@@ -17,6 +17,7 @@ class Application(Base):
             "job_id",
             name="uq_applications_user_job",
         ),
+        Index("ix_applications_user_updated_at", "user_id", "updated_at"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(

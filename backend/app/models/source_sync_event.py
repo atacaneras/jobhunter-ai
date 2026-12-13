@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from sqlalchemy import DateTime, Integer, String, Text
+from sqlalchemy import DateTime, Index, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base
@@ -10,6 +10,14 @@ class SourceSyncEvent(Base):
     """Bir kaynak tarama denemesinin geçmiş kaydı."""
 
     __tablename__ = "source_sync_events"
+
+    __table_args__ = (
+        Index(
+            "ix_source_sync_events_source_started_at",
+            "source",
+            "started_at",
+        ),
+    )
 
     id: Mapped[int] = mapped_column(
         Integer,

@@ -30,6 +30,8 @@ class Job(Base):
         Index("ix_jobs_company", "company"),
         Index("ix_jobs_location", "location"),
         Index("ix_jobs_published_at", "published_at"),
+        Index("ix_jobs_source_is_active", "source", "is_active"),
+        Index("ix_jobs_active_published_at", "is_active", "published_at"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(

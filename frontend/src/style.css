@@ -2041,3 +2041,30 @@ button {
 .due-badge { background:#fff4dc; color:#8a5a00; padding:6px 12px; border-radius:999px; font-size:12px; font-weight:600; }
 .application-card.due { border-color:#f0d48a; }
 .follow-up-due { color:#b26a00; font-weight:700; }
+/* match filters */
+.matches-filters { display:flex; gap:18px; align-items:center; flex-wrap:wrap; margin: 8px 0 16px; padding:14px 16px; background:#f7f9fc; border:1px solid #e6ebf3; border-radius:12px; }
+.matches-filters label { display:flex; gap:10px; align-items:center; font-size:14px; color:#344054; font-weight:500; }
+.matches-filters input[type="range"] { width:160px; }
+.checkbox-label { cursor:pointer; }
+
+/* global polish */
+body { background:#f4f7fb; color:#172033; }
+.dashboard { max-width:1280px; }
+.dashboard-header { background:#fff; border:1px solid #e6ebf3; border-radius:16px; padding:18px 22px; box-shadow:0 4px 18px rgba(23,32,51,.04); }
+.dashboard-nav { gap:8px; flex-wrap:wrap; }
+.dashboard-nav button { border-radius:10px; border:1px solid transparent; padding:10px 16px; font-weight:600; }
+.dashboard-nav button:hover { background:#f3f6fb; }
+.dashboard-nav button.active { background:#1f3a68; color:#fff; }
+.job-card, .application-card, .admin-table-wrapper { box-shadow:0 6px 20px rgba(23,32,51,.05); }
+.job-card:hover { transform:translateY(-1px); transition:transform .12s ease; }
+.job-description, .job-description-full { color:#475467; }
+.match-score { background:#e8f7ee; color:#16794c; }
+.jobs-filters input, .jobs-filters select { min-height:42px; }
+button { transition:background .12s ease, opacity .12s ease; }
+.message.info { background:#eef5ff; color:#1f5bc4; border:1px solid #d7e6ff; padding:12px 14px; border-radius:10px; }
+@media (max-width: 800px) {
+  .dashboard-header { flex-direction:column; align-items:flex-start; gap:12px; }
+  .jobs-filters { grid-template-columns:1fr; }
+  .job-modal { padding:20px; }
+  .job-card-footer, .job-modal-footer { flex-direction:column; align-items:flex-start; }
+}

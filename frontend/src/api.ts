@@ -473,10 +473,17 @@ export async function getJob(id: string) {
 
 export async function getJobMatches(
   page = 1,
-  pageSize = 10
+  pageSize = 10,
+  options?: { minScore?: number; hideTracked?: boolean }
 ) {
+  const params = new URLSearchParams({
+    page: String(page),
+    page_size: String(pageSize),
+    min_score: String(options?.minScore ?? 0),
+    hide_tracked: String(options?.hideTracked ?? false),
+  });
   return request<JobMatchSearchResponse>(
-    `/jobs/matches?page=${page}&page_size=${pageSize}`,
+    `/jobs/matches?${params.toString()}`,
     {},
     true
   );

@@ -49,6 +49,8 @@ export default function JobsTab() {
   const [savingApplicationJobId, setSavingApplicationJobId] = useState<string | null>(null);
   const [applicationMessage, setApplicationMessage] = useState("");
   const [selectedJob, setSelectedJob] = useState<DetailJob | null>(null);
+  const [minScore, setMinScore] = useState(0);
+  const [hideTracked, setHideTracked] = useState(false);
 
   const [jobFilters, setJobFilters] = useState<JobSearchParams>({
     search: "",
@@ -123,11 +125,13 @@ export default function JobsTab() {
     }
   }
 
-  async function loadJobMatches(page = 1) {
+  async function loadJobMatches(page = 1, overrides?: { minScore?: number; hideTracked?: boolean }) {
+    const nextMin = overrides?.minScore ?? minScore;
+    const nextHide = overrides?.hideTracked ?? hideTracked;
     setMatchesLoading(true);
     setMatchesError("");
     try {
-      const result = await getJobMatches(page, 10);
+      const result = await getJobMatches(page, 10, { minScore: nextMin, hideTracked: nextHide });
       setMatchedJobs(result.items);
       setMatchesTotal(result.total);
       setMatchesPage(result.page);
@@ -236,6 +240,18 @@ export default function JobsTab() {
 
       {jobsView === "matches" && (
         <div className="matches-section">
+          <div className="matches-filters">
+            <label>
+              Min. eşleşme: %{minScore}
+              <input type="range" min={0} max={90} step={5} value={minScore}
+                onChange={(e) => { const v = Number(e.target.value); setMinScore(v); void loadJobMatches(1, { minScore: v }); }} />
+            </label>
+            <label className="checkbox-label">
+              <input type="checkbox" checked={hideTracked}
+                onChange={(e) => { const v = e.target.checked; setHideTracked(v); void loadJobMatches(1, { hideTracked: v }); }} />
+              Kaydedilen/başvurulanları gizle
+            </label>
+          </div>
           {matchesError && <div className="error-message">{matchesError}</div>}
           {matchesLoading ? (
             <div className="profile-loading">Sana uygun ilanlar hesaplanıyor...</div>

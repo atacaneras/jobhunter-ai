@@ -83,27 +83,42 @@ export function clearTokens() {
   sessionStorage.removeItem("refresh_token");
 }
 
-async function request<T>(
-  endpoint: string,
-  options: RequestInit = {},
-  authenticated = false
-): Promise<T> {
-  const headers = new Headers(options.headers);
+let refreshPromise: Promise<string | null> | null = null;
 
-  if (options.body && !(options.body instanceof FormData)) {
-    headers.set("Content-Type", "application/json");
+async function refreshAccessToken(): Promise<string | null> {
+  const refreshToken = sessionStorage.getItem("refresh_token");
+
+  if (!refreshToken) return null;
+
+  try {
+    const response = await fetch(`${API_URL}/auth/refresh`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ refresh_token: refreshToken }),
+    });
+
+    if (!response.ok) return null;
+
+    const tokens = (await response.json()) as AuthTokens;
+    saveTokens(tokens);
+
+    return tokens.access_token;
+  } catch {
+    return null;
+  }
+}
+
+function getRefreshedToken(): Promise<string | null> {
+  if (!refreshPromise) {
+    refreshPromise = refreshAccessToken().finally(() => {
+      refreshPromise = null;
+    });
   }
 
-  if (authenticated) {
-    const token = sessionStorage.getItem("access_token");
-    if (token) headers.set("Authorization", `Bearer ${token}`);
-  }
+  return refreshPromise;
+}
 
-  const response = await fetch(`${API_URL}${endpoint}`, {
-    ...options,
-    headers,
-  });
-
+async function parseResponse<T>(response: Response): Promise<T> {
   if (!response.ok) {
     let message = `Request failed (${response.status})`;
 
@@ -121,6 +136,45 @@ async function request<T>(
 
   if (response.status === 204) return undefined as T;
   return response.json() as Promise<T>;
+}
+
+async function request<T>(
+  endpoint: string,
+  options: RequestInit = {},
+  authenticated = false
+): Promise<T> {
+  const headers = new Headers(options.headers);
+
+  if (options.body && !(options.body instanceof FormData)) {
+    headers.set("Content-Type", "application/json");
+  }
+
+  if (authenticated) {
+    const token = sessionStorage.getItem("access_token");
+    if (token) headers.set("Authorization", `Bearer ${token}`);
+  }
+
+  let response = await fetch(`${API_URL}${endpoint}`, {
+    ...options,
+    headers,
+  });
+
+  if (authenticated && response.status === 401) {
+    const refreshedToken = await getRefreshedToken();
+
+    if (refreshedToken) {
+      headers.set("Authorization", `Bearer ${refreshedToken}`);
+      response = await fetch(`${API_URL}${endpoint}`, {
+        ...options,
+        headers,
+      });
+    } else {
+      clearTokens();
+      window.dispatchEvent(new Event("auth:expired"));
+    }
+  }
+
+  return parseResponse<T>(response);
 }
 
 export async function register(email: string, password: string) {

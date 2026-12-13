@@ -37,6 +37,19 @@ function App() {
     void restoreSession();
   }, []);
 
+  useEffect(() => {
+    function handleAuthExpired() {
+      setUser(null);
+      setActiveTab("profile");
+    }
+
+    window.addEventListener("auth:expired", handleAuthExpired);
+
+    return () => {
+      window.removeEventListener("auth:expired", handleAuthExpired);
+    };
+  }, []);
+
   async function handleLogout() {
     await logout();
     setUser(null);

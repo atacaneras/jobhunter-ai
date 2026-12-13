@@ -81,3 +81,34 @@ def test_access_token_subject_is_user_id(user):
 
     assert payload["sub"] == str(user.id)
     assert payload["type"] == "access"
+
+def test_refresh_returns_new_tokens(client, user):
+    response = client.post(
+        "/api/auth/refresh",
+        json={"refresh_token": create_refresh_token(str(user.id))},
+    )
+
+    assert response.status_code == 200
+
+    tokens = response.json()
+    assert tokens["access_token"]
+    assert tokens["refresh_token"]
+
+    me_response = client.get(
+        "/api/auth/me",
+        headers={"Authorization": f"Bearer {tokens['access_token']}"},
+    )
+
+    assert me_response.status_code == 200
+    assert me_response.json()["email"] == user.email
+
+
+def test_refresh_rejects_access_token(client, user):
+    response = client.post(
+        "/api/auth/refresh",
+        json={
+            "refresh_token": create_access_token(str(user.id)),
+        },
+    )
+
+    assert response.status_code == 401

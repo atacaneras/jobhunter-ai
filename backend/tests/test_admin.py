@@ -73,7 +73,7 @@ def test_source_status_summary(client, db_session, admin_headers):
 
     items = {item["source"]: item for item in response.json()["items"]}
 
-    assert set(items) == {"arbeitnow", "other-source"}
+    assert {"arbeitnow", "other-source"} <= set(items)
 
     arbeitnow = items["arbeitnow"]
     assert arbeitnow["last_status"] == "failed"

@@ -13,6 +13,11 @@ class JobSearchResult:
 class JobSource(ABC):
     name: str
 
+    # Tam tarama aktif ilanların tamamını döndürebiliyor mu?
+    # False ise tam taramada da yalnızca güncel sayfa alınır ve
+    # "kaynakta bulunamadı" pasifleştirmesi uygulanmaz.
+    supports_full_sync: bool = True
+
     @abstractmethod
     async def search(
         self,

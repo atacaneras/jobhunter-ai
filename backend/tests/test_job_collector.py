@@ -136,3 +136,37 @@ def test_full_sync_with_empty_result_preserves_existing_jobs(
     )
     assert event.status == "failed"
     assert "zero jobs" in event.error
+
+
+def test_full_sync_skips_missing_logic_for_snapshot_sources(
+    db_session,
+    monkeypatch,
+):
+    existing = Job(
+        source="fake-source",
+        source_job_id="old-job",
+        title="Old Job",
+        company="Example Co",
+        application_url="https://example.com/jobs/old-job",
+        skills=[],
+        is_active=True,
+    )
+    db_session.add(existing)
+    db_session.commit()
+
+    fake_source = FakeSource([build_job_data("new-job")])
+    fake_source.supports_full_sync = False
+    monkeypatch.setattr(collector, "get_sources", lambda: [fake_source])
+
+    result = asyncio.run(collector.collect_jobs(db_session, full_sync=True))
+
+    assert result["created"] == 1
+    assert result["missing"] == 0
+    assert fake_source.calls == 1
+
+    db_session.refresh(existing)
+    assert existing.is_active is True
+
+    state = db_session.get(SourceSyncState, "fake-source")
+    assert state.last_status == "success"
+    assert state.last_successful_full_sync_at is None

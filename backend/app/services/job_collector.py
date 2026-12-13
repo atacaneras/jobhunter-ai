@@ -6,12 +6,16 @@ from app.models.job import Job
 from app.models.source_sync import SourceSyncState
 from app.models.source_sync_event import SourceSyncEvent
 from app.services.job_sources.arbeitnow import ArbeitnowSource
+from app.services.job_sources.himalayas import HimalayasSource
+from app.services.job_sources.remoteok import RemoteOKSource
 from app.services.job_sources.base import JobSource
 
 
 def get_sources() -> list[JobSource]:
     return [
         ArbeitnowSource(),
+        RemoteOKSource(),
+        HimalayasSource(),
     ]
 
 
@@ -113,16 +117,17 @@ async def collect_jobs(
         db.commit()
 
         event = _start_event(db, source.name, now)
+        source_full_sync = full_sync and source.supports_full_sync
 
         try:
             jobs = await source.search(
-                query="" if full_sync else query,
-                location=None if full_sync else location,
-                page=1 if full_sync else page,
-                max_pages=None if full_sync else 1,
+                query="" if source_full_sync else query,
+                location=None if source_full_sync else location,
+                page=1 if source_full_sync else page,
+                max_pages=None if source_full_sync else 1,
             )
 
-            if full_sync and not jobs.complete:
+            if source_full_sync and not jobs.complete:
                 error = "Full source scan was incomplete."
 
                 mark_source_failed(db, source.name, error, event)
@@ -146,7 +151,7 @@ async def collect_jobs(
 
         # Boş tam tarama kontrolü:
         # Daha önce ilan varsa, boş sonuçla ilanları pasife alma.
-        if full_sync and not jobs.jobs:
+        if source_full_sync and not jobs.jobs:
             existing_count = (
                 db.query(Job)
                 .filter(Job.source == source.name)
@@ -247,7 +252,7 @@ async def collect_jobs(
 
             # Yalnızca başarılı ve eksiksiz tam taramada
             # aktif olup kaynakta bulunamayan ilanları say.
-            if full_sync:
+            if source_full_sync:
                 existing_jobs = (
                     db.query(Job)
                     .filter(
@@ -279,7 +284,7 @@ async def collect_jobs(
             state.last_error = None
             state.last_jobs_count = len(jobs.jobs)
 
-            if full_sync:
+            if source_full_sync:
                 state.last_successful_full_sync_at = now
 
             _finish_event(event, "success", jobs_count=len(jobs.jobs))

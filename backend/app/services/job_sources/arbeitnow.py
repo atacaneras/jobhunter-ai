@@ -1,40 +1,14 @@
 import asyncio
 from datetime import datetime, timezone
-from html.parser import HTMLParser
 
 import httpx
 
 from app.schemas.job import JobCreate
 from app.services.job_sources.base import JobSearchResult, JobSource
+from app.services.job_sources.utils import clean_html
 
 
 API_URL = "https://www.arbeitnow.com/api/job-board-api"
-
-
-class HTMLTextParser(HTMLParser):
-    def __init__(self):
-        super().__init__(convert_charrefs=True)
-        self.parts = []
-
-    def handle_data(self, data):
-        text = " ".join(data.split())
-        if text:
-            self.parts.append(text)
-
-    def get_text(self):
-        return " ".join(self.parts)
-
-
-def clean_html(value: str | None) -> str | None:
-    if not value:
-        return None
-
-    parser = HTMLTextParser()
-    parser.feed(value)
-    parser.close()
-
-    result = parser.get_text()
-    return result or None
 
 
 class ArbeitnowSource(JobSource):

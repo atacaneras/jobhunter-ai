@@ -308,7 +308,7 @@ export default function AdminPanel() {
                       <p>Hata geçmişi yükleniyor...</p>
                     ) : (
                       <div className="admin-history">
-                        <h3>{expanded} · son tarama geçmişi</h3>
+                        <h2>{expanded} · son tarama geçmişi</h2>
 
                         {(history[expanded] ??
                           sources.find((item) => item.source === expanded)

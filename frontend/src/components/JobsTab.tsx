@@ -81,6 +81,21 @@ function scoreTier(score: number): string {
   return "low";
 }
 
+function pageWindow(current: number, total: number): Array<number | "…"> {
+  if (total <= 7) {
+    return Array.from({ length: total }, (_, i) => i + 1);
+  }
+  const pages = [1, current - 1, current, current + 1, total]
+    .filter((value, index, arr) => value >= 1 && value <= total && arr.indexOf(value) === index)
+    .sort((a, b) => a - b);
+  const out: Array<number | "…"> = [];
+  pages.forEach((page, index) => {
+    if (index > 0 && page - pages[index - 1] > 1) out.push("…");
+    out.push(page);
+  });
+  return out;
+}
+
 function ScoreRing({ score }: { score: number }) {
   const size = 54;
   const radius = size / 2 - 4;
@@ -89,7 +104,7 @@ function ScoreRing({ score }: { score: number }) {
   const color = score >= 55 ? "#178a50" : score >= 35 ? "#2f6fed" : "#94a3b8";
   return (
     <span className="score-ring" title={`Eşleşme: %${score}`}>
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
         <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="#e6ebf2" strokeWidth={4} />
         <circle
           cx={size / 2}
@@ -114,7 +129,7 @@ function EmptyIcon({ children }: { children: ReactNode }) {
 }
 
 const briefcaseIcon = (
-  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <rect x="3" y="7" width="18" height="13" rx="2" />
     <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
     <path d="M3 13h18" />
@@ -122,7 +137,7 @@ const briefcaseIcon = (
 );
 
 const searchIcon = (
-  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
+  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
     <circle cx="11" cy="11" r="7" />
     <path d="M16.5 16.5 21 21" />
   </svg>
@@ -396,7 +411,7 @@ export default function JobsTab() {
                     <div className="job-title-block">
                       <CompanyAvatar company={job.company} />
                       <div>
-                        <h3 className="job-title-link" onClick={() => setSelectedJob(job)}>{job.title}</h3>
+                        <h2 className="job-title-link" onClick={() => setSelectedJob(job)}>{job.title}</h2>
                         <p>{job.company}</p>
                       </div>
                     </div>
@@ -437,7 +452,23 @@ export default function JobsTab() {
           {!matchesLoading && matchesTotalPages > 1 && (
             <div className="jobs-pagination">
               <button type="button" disabled={matchesPage <= 1} onClick={() => void loadJobMatches(matchesPage - 1)}>Önceki</button>
-              <span>Sayfa {matchesPage} / {matchesTotalPages}</span>
+              <span className="page-numbers" aria-label={`Sayfa ${matchesPage} / ${matchesTotalPages}`}>
+                {pageWindow(matchesPage, matchesTotalPages).map((page, index) =>
+                  page === "…" ? (
+                    <span key={`gap-${index}`} className="page-ellipsis" aria-hidden="true">…</span>
+                  ) : (
+                    <button
+                      key={page}
+                      type="button"
+                      className={page === matchesPage ? "page-number active" : "page-number"}
+                      aria-current={page === matchesPage ? "page" : undefined}
+                      onClick={() => void loadJobMatches(page)}
+                    >
+                      {page}
+                    </button>
+                  )
+                )}
+              </span>
               <button type="button" disabled={matchesPage >= matchesTotalPages} onClick={() => void loadJobMatches(matchesPage + 1)}>Sonraki</button>
             </div>
           )}
@@ -481,7 +512,7 @@ export default function JobsTab() {
                     <div className="job-title-block">
                       <CompanyAvatar company={job.company} />
                       <div>
-                        <h3 className="job-title-link" onClick={() => setSelectedJob(job)}>{job.title}</h3>
+                        <h2 className="job-title-link" onClick={() => setSelectedJob(job)}>{job.title}</h2>
                         <p>{job.company}</p>
                       </div>
                     </div>
@@ -516,7 +547,23 @@ export default function JobsTab() {
           {!jobsLoading && jobsTotalPages > 1 && (
             <div className="jobs-pagination">
               <button type="button" disabled={jobsPage <= 1} onClick={() => void loadJobs(jobsPage - 1)}>Önceki</button>
-              <span>Sayfa {jobsPage} / {jobsTotalPages}</span>
+              <span className="page-numbers" aria-label={`Sayfa ${jobsPage} / ${jobsTotalPages}`}>
+                {pageWindow(jobsPage, jobsTotalPages).map((page, index) =>
+                  page === "…" ? (
+                    <span key={`gap-${index}`} className="page-ellipsis" aria-hidden="true">…</span>
+                  ) : (
+                    <button
+                      key={page}
+                      type="button"
+                      className={page === jobsPage ? "page-number active" : "page-number"}
+                      aria-current={page === jobsPage ? "page" : undefined}
+                      onClick={() => void loadJobs(page)}
+                    >
+                      {page}
+                    </button>
+                  )
+                )}
+              </span>
               <button type="button" disabled={jobsPage >= jobsTotalPages} onClick={() => void loadJobs(jobsPage + 1)}>Sonraki</button>
             </div>
           )}

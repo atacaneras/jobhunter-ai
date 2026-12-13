@@ -94,7 +94,7 @@ function App() {
             onClick={() => setActiveTab("profile")}
           >
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 5-6 8-6s6.5 2 8 6" /></svg>
-            Profilim
+            Profil
           </button>
 
           <button
@@ -112,7 +112,7 @@ function App() {
             onClick={() => setActiveTab("applications")}
           >
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4.5L6 21z" /></svg>
-            Başvurularım
+            Başvurular
           </button>
 
           {user.is_admin && (

@@ -156,11 +156,11 @@ export default function ProfileTab() {
                           <option value="">Seçiniz</option>
                           <option value="intern">Stajyer</option>
                           <option value="entry">Başlangıç (0-2 yıl)</option>
-                          <option value="junior">Junior</option>
-                          <option value="mid">Mid-level</option>
-                          <option value="senior">Senior</option>
-                          <option value="lead">Lead / Yönetici</option>
-                          <option value="executive">Executive</option>
+                          <option value="junior">Genç (1-3 yıl)</option>
+                          <option value="mid">Orta seviye</option>
+                          <option value="senior">Kıdemli</option>
+                          <option value="lead">Ekip lideri</option>
+                          <option value="executive">Üst düzey yönetici</option>
                         </select>
                       </div>
                     </div>

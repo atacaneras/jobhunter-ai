@@ -75,7 +75,7 @@ function App() {
       <header className="topbar">
         <a className="brand" href="/">
           <span className="brand-icon">J</span>
-          JobHunter AI
+          <span className="brand-name">JobHunter AI</span>
         </a>
 
         <div className="topbar-actions">
@@ -93,6 +93,7 @@ function App() {
             className={activeTab === "profile" ? "active" : ""}
             onClick={() => setActiveTab("profile")}
           >
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 5-6 8-6s6.5 2 8 6" /></svg>
             Profilim
           </button>
 
@@ -101,6 +102,7 @@ function App() {
             className={activeTab === "jobs" ? "active" : ""}
             onClick={() => setActiveTab("jobs")}
           >
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2" /><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /><path d="M3 13h18" /></svg>
             İş İlanları
           </button>
 
@@ -109,6 +111,7 @@ function App() {
             className={activeTab === "applications" ? "active" : ""}
             onClick={() => setActiveTab("applications")}
           >
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4.5L6 21z" /></svg>
             Başvurularım
           </button>
 
@@ -118,7 +121,8 @@ function App() {
               className={activeTab === "admin" ? "active" : ""}
               onClick={() => setActiveTab("admin")}
             >
-              Admin
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M4 8h9M19 8h1M4 16h3M13 16h7" /><circle cx="16" cy="8" r="2.2" /><circle cx="10" cy="16" r="2.2" /></svg>
+              Yönetim
             </button>
           )}
         </nav>

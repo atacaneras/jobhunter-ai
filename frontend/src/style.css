@@ -1,7 +1,7 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap');
 
 :root {
-  font-family: 'DM Sans', sans-serif;
+  font-family: 'Manrope', sans-serif;
   color: #172033;
   background: #f7f8fc;
   font-synthesis: none;
@@ -19,7 +19,7 @@ body {
   min-height: 100vh;
 }
 
-button, input {
+button, input, select, textarea {
   font: inherit;
 }
 
@@ -1207,7 +1207,7 @@ button {
   border-radius: 8px;
   color: #52617a;
   background: white;
-  font-family: 'DM Sans', sans-serif;
+  font-family: 'Manrope', sans-serif;
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
@@ -1504,7 +1504,7 @@ button {
   border-radius: 8px;
   color: #68748a;
   background: transparent;
-  font-family: 'DM Sans', sans-serif;
+  font-family: 'Manrope', sans-serif;
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
@@ -2067,4 +2067,1539 @@ button { transition:background .12s ease, opacity .12s ease; }
   .jobs-filters { grid-template-columns:1fr; }
   .job-modal { padding:20px; }
   .job-card-footer, .job-modal-footer { flex-direction:column; align-items:flex-start; }
+}
+
+/* ===== UI redesign: web + mobil ===== */
+:root {
+  --jh-navy: #16295d;
+  --jh-navy-hover: #21366e;
+  --jh-blue: #1f5bc4;
+  --jh-border: #e3e9f4;
+  --jh-muted: #66738d;
+  --jh-radius: 18px;
+  --jh-shadow: 0 10px 30px rgba(22, 41, 93, 0.07);
+}
+
+@keyframes jhFadeUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes jhFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: linear-gradient(180deg, #edf1f8 0, #f6f8fc 280px);
+  color: #172033;
+}
+
+button {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid rgba(31, 91, 196, 0.35);
+  outline-offset: 2px;
+}
+
+/* Sticky, cam efektli üst bar */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 80;
+  padding-top: 14px;
+  padding-bottom: 14px;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-bottom: none;
+  box-shadow: 0 1px 0 var(--jh-border), 0 8px 24px rgba(22, 41, 93, 0.05);
+}
+
+.brand-icon {
+  border-radius: 12px;
+  background: linear-gradient(145deg, var(--jh-blue), var(--jh-navy));
+  box-shadow: 0 6px 16px rgba(31, 91, 196, 0.35);
+}
+
+.logout-button {
+  border-radius: 999px;
+  min-height: 40px;
+}
+
+.logout-button:hover {
+  background: #f3f6fb;
+}
+
+.dashboard-container {
+  width: min(1120px, calc(100% - 32px));
+  margin-top: 28px;
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: #e9efff;
+  letter-spacing: 1.6px;
+}
+
+.dashboard-heading h1 {
+  letter-spacing: -0.02em;
+  font-size: clamp(26px, 3.4vw, 36px);
+}
+
+.dashboard-heading p {
+  color: var(--jh-muted);
+}
+
+/* Segmented sekme kontrolü */
+.dashboard-nav {
+  background: #e8edf5;
+  border: 1px solid var(--jh-border);
+  border-radius: 999px;
+  padding: 6px;
+  margin-bottom: 26px;
+  gap: 6px;
+}
+
+.dashboard-nav button {
+  flex: 1 1 0;
+  min-height: 42px;
+  border-radius: 999px;
+  font-size: 14px;
+}
+
+.dashboard-nav button.active {
+  background: var(--jh-navy);
+  color: #fff;
+  border-color: transparent;
+  box-shadow: 0 6px 16px rgba(22, 41, 93, 0.28);
+}
+
+.dashboard-nav button.active:hover {
+  background: var(--jh-navy-hover);
+  color: #fff;
+}
+
+/* Kartlar */
+.job-card,
+.application-card {
+  border-radius: var(--jh-radius);
+  border: 1px solid var(--jh-border);
+  box-shadow: var(--jh-shadow);
+  animation: jhFadeUp 0.35s ease both;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.job-card:hover {
+  transform: translateY(-3px);
+  border-color: #c7d5ee;
+  box-shadow: 0 16px 38px rgba(22, 41, 93, 0.12);
+}
+
+.job-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0;
+}
+
+.job-meta span {
+  background: #f0f4fb;
+  border: 1px solid #e2eaf6;
+  color: #42516e;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Form elemanları */
+input,
+select,
+textarea {
+  border-radius: 12px;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  box-shadow: 0 0 0 3px rgba(31, 91, 196, 0.15);
+}
+
+.jobs-filters {
+  border-radius: 16px;
+  border-color: var(--jh-border);
+  box-shadow: var(--jh-shadow);
+}
+
+.jobs-filters button {
+  background: var(--jh-navy);
+  color: #fff;
+  border: none;
+  border-radius: 12px;
+  min-height: 44px;
+  padding: 0 18px;
+  font-weight: 700;
+}
+
+.jobs-filters button:hover:not(:disabled) {
+  background: var(--jh-navy-hover);
+}
+
+.jobs-view-switch button {
+  min-height: 44px;
+  border-radius: 999px;
+}
+
+.job-actions button,
+.job-detail-button,
+.application-save-button {
+  min-height: 42px;
+}
+
+.admin-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Modal animasyonu */
+.job-modal-overlay {
+  animation: jhFade 0.18s ease;
+}
+
+.job-modal {
+  animation: jhFadeUp 0.22s ease;
+  border-radius: 22px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* ===== Mobil (≤820px): alt sekme çubuğu + alt sayfa modal ===== */
+@media (max-width: 820px) {
+  .dashboard-container {
+    width: calc(100% - 24px);
+    margin: 20px auto 24px;
+    padding-bottom: 88px;
+  }
+
+  .dashboard-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 90;
+    margin: 0;
+    border-radius: 0;
+    border: none;
+    border-top: 1px solid var(--jh-border);
+    background: rgba(255, 255, 255, 0.97);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+    box-shadow: 0 -8px 24px rgba(22, 41, 93, 0.08);
+  }
+
+  .dashboard-nav button {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 48px;
+    padding: 0 6px;
+    font-size: 12px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .topbar {
+    padding: 12px 16px;
+  }
+
+  .topbar-email {
+    display: none;
+  }
+
+  .dashboard-heading {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  .jobs-view-switch button {
+    flex: 1;
+  }
+
+  .job-actions {
+    width: 100%;
+  }
+
+  .job-actions button {
+    flex: 1;
+  }
+
+  .matches-filters {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .matches-filters input[type="range"] {
+    flex: 1;
+  }
+
+  .applications-filters {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .applications-filters input {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .admin-table {
+    min-width: 760px;
+  }
+
+  .job-modal-overlay {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .job-modal {
+    max-height: 94dvh;
+    border-radius: 22px 22px 0 0;
+    padding: 20px 18px 0;
+  }
+
+  .job-modal-footer {
+    position: sticky;
+    bottom: 0;
+    background: #fff;
+    padding: 14px 0 calc(14px + env(safe-area-inset-bottom));
+    margin-top: 16px;
+  }
+
+  .auth-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .brand-panel {
+    padding: 38px 24px;
+  }
+
+  .auth-box {
+    padding: 28px 22px;
+    margin: 20px 12px 32px;
+  }
+}
+
+@media (max-width: 480px) {
+  .dashboard-heading h1 {
+    font-size: 24px;
+  }
+
+  .job-modal-header h2 {
+    font-size: 20px;
+  }
+
+  .job-card,
+  .application-card {
+    padding: 18px;
+  }
+}
+
+/* ===== UI redesign tur 2: avatarlar, puan kademeleri, iskeletler ===== */
+body {
+  background:
+    radial-gradient(900px 480px at 85% -120px, rgba(31, 91, 196, 0.14), transparent 60%),
+    radial-gradient(700px 420px at -10% 0, rgba(19, 122, 70, 0.08), transparent 55%),
+    linear-gradient(180deg, #edf1f8, #f6f8fc 280px);
+}
+
+::selection {
+  background: #c9dbff;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #c3cede;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #a5b6cf;
+  background-clip: padding-box;
+}
+
+.brand-name {
+  background: linear-gradient(90deg, var(--jh-navy), var(--jh-blue));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.dashboard-heading > span {
+  background: #fff;
+  border: 1px solid var(--jh-border);
+  padding: 7px 13px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #42516e;
+  box-shadow: var(--jh-shadow);
+  white-space: nowrap;
+}
+
+/* Şirket avatarı */
+.job-title-block {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.company-avatar {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  font-family: 'Manrope', sans-serif;
+  font-size: 17px;
+  font-weight: 800;
+  box-shadow: inset 0 0 0 1px rgba(22, 41, 93, 0.06);
+}
+
+.company-avatar-lg {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  font-size: 22px;
+}
+
+/* Eşleşme puanı kademeleri */
+.match-score.score-high {
+  background: #dcf5e6;
+  color: #137a46;
+}
+
+.match-score.score-mid {
+  background: #e3edff;
+  color: #1f5bc4;
+}
+
+.match-score.score-low {
+  background: #eef1f6;
+  color: #66738d;
+}
+
+.job-source {
+  background: #eef2fb;
+  color: #42516e;
+  padding: 6px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: capitalize;
+  white-space: nowrap;
+}
+
+/* İskelet yükleme kartları */
+@keyframes jhShimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+
+.skeleton-card {
+  height: 180px;
+  border-radius: 18px;
+  border: 1px solid var(--jh-border);
+  background: linear-gradient(100deg, #edf1f7 40%, #f8fbfe 50%, #edf1f7 60%);
+  background-size: 200% 100%;
+  animation: jhShimmer 1.25s ease-in-out infinite;
+}
+
+.skeleton-tall {
+  height: 230px;
+}
+
+/* Sabit filtre çubukları */
+.jobs-filters,
+.matches-filters,
+.applications-filters {
+  position: sticky;
+  top: 78px;
+  z-index: 40;
+  box-shadow: 0 10px 24px rgba(22, 41, 93, 0.08);
+}
+
+.applications-filters {
+  background: rgba(255, 255, 255, 0.92);
+  padding: 12px;
+  border: 1px solid var(--jh-border);
+  border-radius: 16px;
+}
+
+.jobs-list {
+  gap: 18px;
+}
+
+.empty-state {
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.75);
+}
+
+button:active {
+  transform: translateY(1px);
+}
+
+@media (max-width: 820px) {
+  .jobs-filters,
+  .matches-filters,
+  .applications-filters {
+    top: 68px;
+  }
+
+  .company-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    font-size: 15px;
+  }
+}
+
+/* ===== UI tur 3: sade ve kurumsal (gösterişsiz) ===== */
+body {
+  background: #f7f8fa;
+}
+
+.brand-name {
+  background: none;
+  -webkit-background-clip: initial;
+  background-clip: initial;
+  color: var(--jh-navy);
+}
+
+.brand-icon {
+  background: var(--jh-navy);
+  box-shadow: none;
+  border-radius: 10px;
+}
+
+.topbar {
+  box-shadow: none;
+  border-bottom: 1px solid #e5e8ef;
+  background: #fff;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.eyebrow {
+  background: transparent;
+  padding: 0;
+  color: #7a8699;
+  letter-spacing: 1.8px;
+}
+
+.dashboard-heading h1 {
+  font-size: 28px;
+  letter-spacing: -0.01em;
+}
+
+.dashboard-heading > span {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  color: #7a8699;
+  font-weight: 600;
+}
+
+/* Sekmeler: açık gri zemin, aktif sekme beyaz */
+.dashboard-nav {
+  background: #edf0f4;
+  border-color: #e3e8f0;
+  box-shadow: none;
+}
+
+.dashboard-nav button.active {
+  background: #fff;
+  color: var(--jh-navy);
+  border: 1px solid #dfe4ee;
+  box-shadow: 0 1px 3px rgba(16, 24, 40, 0.1);
+}
+
+.dashboard-nav button.active:hover {
+  background: #fff;
+  color: var(--jh-navy);
+}
+
+.dashboard-nav button:hover {
+  background: rgba(255, 255, 255, 0.6);
+}
+
+/* Kartlar: düz beyaz, ince çerçeve, gölgesiz */
+.job-card,
+.application-card {
+  border-radius: 12px;
+  border-color: #e5e8ef;
+  box-shadow: none;
+  animation: none;
+}
+
+.job-card:hover {
+  transform: none;
+  box-shadow: none;
+  border-color: #cbd5e3;
+}
+
+.job-meta span {
+  background: #f4f6fa;
+  border: none;
+  border-radius: 6px;
+  color: #52617a;
+  font-weight: 500;
+}
+
+.jobs-filters,
+.applications-filters {
+  border-radius: 12px;
+  box-shadow: none;
+  border-color: #e5e8ef;
+}
+
+.matches-filters {
+  box-shadow: none;
+  border-color: #e5e8ef;
+}
+
+.skeleton-card {
+  border-radius: 12px;
+}
+
+button:active {
+  transform: none;
+}
+
+.job-modal {
+  animation: jhFade 0.15s ease;
+  border-radius: 14px;
+  box-shadow: 0 24px 48px rgba(16, 24, 40, 0.18);
+}
+
+@media (max-width: 820px) {
+  .job-modal {
+    border-radius: 14px 14px 0 0;
+  }
+
+  .dashboard-nav {
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: #fff;
+  }
+}
+
+/* ===== UI tur 4: puan halkası, durum renkleri, boş durumlar ===== */
+.score-ring {
+  position: relative;
+  flex: 0 0 auto;
+  width: 54px;
+  height: 54px;
+}
+
+.score-ring svg {
+  display: block;
+}
+
+.score-ring-text {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: #1c2434;
+}
+
+.job-card {
+  padding: 22px;
+}
+
+.job-card-header {
+  align-items: center;
+}
+
+.job-title-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.job-description {
+  display: -webkit-box;
+  -webkit-line-clamp: 6;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  color: #52617a;
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.job-apply-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Boş durumlar */
+.empty-state {
+  text-align: center;
+  padding: 38px 24px;
+}
+
+.empty-state p {
+  margin: 0 auto;
+  max-width: 440px;
+  line-height: 1.65;
+  color: #66738d;
+}
+
+.empty-icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 16px;
+  border-radius: 50%;
+  background: #eef1f6;
+  color: #7a8699;
+}
+
+/* Başvuru durum rengi (sol çizgi) */
+.application-card.status-saved { border-left: 3px solid #7aa5e8; }
+.application-card.status-applied { border-left: 3px solid #2e9e6b; }
+.application-card.status-interview { border-left: 3px solid #d9930d; }
+.application-card.status-offer { border-left: 3px solid #178a50; }
+.application-card.status-rejected { border-left: 3px solid #d9534f; }
+.application-card.status-withdrawn { border-left: 3px solid #94a3b8; }
+
+/* ===== UI tur 5: iki sütun, maaş/Yeni rozetleri, modal puanı ===== */
+@media (min-width: 1100px) {
+  .jobs-list {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+}
+
+.job-card-header h3 {
+  font-size: 17px;
+  line-height: 1.35;
+}
+
+.job-meta span.new-badge {
+  background: #e8f0fe;
+  color: #1f5bc4;
+  font-weight: 700;
+}
+
+.job-meta span.salary-chip {
+  background: #ebf6ee;
+  color: #137a46;
+  font-weight: 700;
+}
+
+.modal-score {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 14px 0 6px;
+}
+
+.modal-score strong {
+  display: block;
+  font-size: 17px;
+  color: #1c2434;
+}
+
+.modal-score small {
+  color: var(--jh-muted);
+  font-size: 13px;
+}
+
+/* Görünüm değiştirici: nav ile aynı segmented stil */
+.jobs-view-switch {
+  background: #edf0f4;
+  border: 1px solid #e3e8f0;
+  border-radius: 999px;
+  padding: 5px;
+  width: fit-content;
+  max-width: 100%;
+  gap: 6px;
+}
+
+.jobs-view-switch button {
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: #52617a;
+  font-weight: 600;
+  padding: 0 18px;
+}
+
+.jobs-view-switch button.active {
+  background: #fff;
+  color: var(--jh-navy);
+  border-color: #dfe4ee;
+  box-shadow: 0 1px 3px rgba(16, 24, 40, 0.1);
+}
+
+/* Sayfalama */
+.jobs-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin: 22px 0;
+}
+
+.jobs-pagination button {
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 10px;
+  border: 1px solid #d9e1ee;
+  background: #fff;
+  color: #1c2434;
+  font-weight: 600;
+}
+
+.jobs-pagination button:hover:not(:disabled) {
+  border-color: var(--jh-navy);
+  color: var(--jh-navy);
+}
+
+.jobs-pagination button:disabled {
+  opacity: 0.5;
+}
+
+/* Başvuru durumu seçimi: duruma göre renkli */
+.status-select {
+  border-radius: 999px;
+  padding: 8px 32px 8px 14px;
+  font-weight: 700;
+  border: 1px solid transparent;
+  min-height: 40px;
+}
+
+.status-select.status-saved { background: #eaf1fd; color: #1f5bc4; }
+.status-select.status-applied { background: #e3f7eb; color: #146c43; }
+.status-select.status-interview { background: #fff4dc; color: #8a5a00; }
+.status-select.status-offer { background: #d8f3e3; color: #146c43; }
+.status-select.status-rejected { background: #fdeceb; color: #b3261e; }
+.status-select.status-withdrawn { background: #eef1f6; color: #566079; }
+
+.application-card:hover {
+  border-color: #cbd5e3;
+}
+
+.application-card.due {
+  border-left: 3px solid #d9930d;
+}
+
+@media (max-width: 820px) {
+  .jobs-view-switch {
+    width: 100%;
+  }
+}
+
+/* ===== UI tur 6: sıcak editoryal kimlik (mürekkep + taş + kehribar/teal) ===== */
+:root {
+  --jh-navy: #14213d;
+  --jh-blue: #0f766e;
+  --jh-border: #e4e1da;
+  --jh-muted: #6f6a61;
+}
+
+body {
+  background: #f8f7f4;
+  color: #1d2433;
+}
+
+::selection {
+  background: #f0dfb2;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #c9c2b4;
+  background-clip: padding-box;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline-color: rgba(15, 118, 110, 0.4);
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.16);
+}
+
+/* Başlıklar: editoryal serif */
+.dashboard-heading h1,
+.hero-copy h1 {
+  font-family: 'Manrope', sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: #14213d;
+}
+
+.eyebrow {
+  color: #8a6d2f;
+  font-weight: 700;
+}
+
+/* Marka: mürekkep kutu, kehribar harf */
+.brand-icon {
+  background: #14213d;
+  color: #f2c96b;
+  border-radius: 10px;
+  box-shadow: none;
+}
+
+.brand-name {
+  color: #14213d;
+}
+
+.topbar {
+  border-bottom-color: #e4e1da;
+}
+
+/* Sekmeler: aktif sekme mürekkep rengi */
+.dashboard-nav {
+  background: #eeece7;
+  border-color: #e4e1da;
+}
+
+.dashboard-nav button.active {
+  background: #14213d;
+  color: #fff;
+  border-color: transparent;
+  box-shadow: 0 2px 8px rgba(20, 33, 61, 0.25);
+}
+
+.dashboard-nav button.active:hover {
+  background: #14213d;
+  color: #fff;
+}
+
+.jobs-view-switch {
+  background: #eeece7;
+  border-color: #e4e1da;
+}
+
+.jobs-view-switch button.active {
+  background: #14213d;
+  color: #fff;
+  border-color: transparent;
+  box-shadow: 0 2px 8px rgba(20, 33, 61, 0.25);
+}
+
+.jobs-filters button {
+  background: #14213d;
+}
+
+.jobs-filters button:hover:not(:disabled) {
+  background: #24365e;
+}
+
+/* Kartlar: yumuşak gölge geri, hover'da hafif kalkma */
+.job-card,
+.application-card {
+  border-radius: 14px;
+  border-color: #e4e1da;
+  box-shadow: 0 1px 2px rgba(20, 33, 61, 0.04), 0 10px 24px rgba(20, 33, 61, 0.05);
+  animation: jhFadeUp 0.3s ease both;
+}
+
+.job-card:hover {
+  transform: translateY(-2px);
+  border-color: #cfc9bb;
+  box-shadow: 0 2px 4px rgba(20, 33, 61, 0.05), 0 16px 32px rgba(20, 33, 61, 0.09);
+}
+
+.application-card:hover {
+  border-color: #cfc9bb;
+}
+
+.job-meta span {
+  background: #f4f3ef;
+  color: #565b64;
+}
+
+.job-meta span.new-badge {
+  background: #e0f2f1;
+  color: #0f766e;
+}
+
+.job-title-link:hover {
+  color: #0f766e;
+}
+
+.job-apply-link {
+  color: #0f766e;
+}
+
+.job-source {
+  background: #f4f3ef;
+  color: #565b64;
+}
+
+/* İskeletler: sıcak gri */
+.skeleton-card {
+  border-color: #e4e1da;
+  background: linear-gradient(100deg, #efede8 40%, #faf9f6 50%, #efede8 60%);
+  background-size: 200% 100%;
+}
+
+.empty-icon {
+  background: #f0ede6;
+  color: #8a8578;
+}
+
+/* Modal: hafif bulanık arka plan, yumuşak açılış */
+.job-modal-overlay {
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+}
+
+.job-modal {
+  animation: jhFadeUp 0.22s ease;
+  border-radius: 16px;
+}
+
+@media (max-width: 820px) {
+  .dashboard-nav {
+    background: #fff;
+    border-top-color: #e4e1da;
+  }
+
+  .dashboard-nav button.active {
+    background: #14213d;
+    color: #fff;
+  }
+}
+
+/* ===== UI tur 7: tek palet, tutarlı yüzeyler ===== */
+:root {
+  --jh-navy: #14213d;
+  --jh-blue: #0f766e;
+  --jh-border: #e3e0d8;
+  --jh-muted: #6f6a61;
+  --jh-bg: #f8f7f4;
+  --jh-surface: #ffffff;
+  --jh-soft: #f1efe9;
+  --jh-line: #e3e0d8;
+  --jh-radius: 14px;
+  --jh-shadow: 0 1px 2px rgba(20, 33, 61, 0.04), 0 10px 24px rgba(20, 33, 61, 0.05);
+}
+
+body {
+  background: var(--jh-bg);
+}
+
+.dashboard-container {
+  width: min(1160px, calc(100% - 32px));
+}
+
+.topbar {
+  border-bottom-color: var(--jh-line);
+}
+
+.dashboard-heading {
+  border-bottom: 1px solid var(--jh-line);
+  padding-bottom: 18px;
+}
+
+.dashboard-nav {
+  background: var(--jh-soft);
+  border-color: var(--jh-line);
+}
+
+/* Yüzeyler: kartlar, profil bölümleri */
+.job-card,
+.application-card,
+.profile-section {
+  background: var(--jh-surface);
+  border: 1px solid var(--jh-line);
+  border-radius: var(--jh-radius);
+  box-shadow: var(--jh-shadow);
+}
+
+.job-card:hover,
+.application-card:hover {
+  border-color: #cfc9bb;
+}
+
+/* Kontroller */
+input,
+select,
+textarea {
+  background: #fff;
+  border-color: #d8dee8;
+  border-radius: 10px;
+}
+
+input:hover,
+select:hover,
+textarea:hover {
+  border-color: #aebdd2;
+}
+
+.job-applied-button,
+.application-save-button,
+.jobs-filters button {
+  background: var(--jh-navy);
+  border-radius: 10px;
+}
+
+.job-save-button {
+  background: #fff;
+  border: 1px solid #d8dee8;
+  color: var(--jh-navy);
+  border-radius: 10px;
+}
+
+.job-save-button:hover {
+  border-color: var(--jh-navy);
+}
+
+.job-detail-button {
+  background: #fff;
+  border-color: #d8dee8;
+  border-radius: 10px;
+  color: var(--jh-navy);
+}
+
+.job-detail-button:hover {
+  border-color: var(--jh-navy);
+  background: #fff;
+}
+
+.logout-button {
+  border-radius: 10px;
+  border-color: #d8dee8;
+}
+
+.logout-button:hover {
+  border-color: var(--jh-navy);
+  background: #fff;
+  color: var(--jh-navy);
+}
+
+/* Admin tablosu */
+.admin-table th {
+  background: #f4f3ef;
+  color: #6f6a61;
+  border-bottom-color: var(--jh-line);
+}
+
+.admin-table td {
+  border-bottom-color: #eeece6;
+}
+
+.admin-table tbody tr:hover td {
+  background: #faf9f6;
+}
+
+/* Giriş ekranı */
+.brand-panel {
+  background: #14213d;
+}
+
+.form-panel {
+  background: var(--jh-bg);
+}
+
+.auth-box {
+  background: #fff;
+  border: 1px solid var(--jh-line);
+  border-radius: 16px;
+  padding: 34px;
+  box-shadow: var(--jh-shadow);
+}
+
+/* Detay penceresi */
+.job-modal {
+  border: 1px solid var(--jh-line);
+}
+
+.job-modal-header {
+  border-bottom: 1px solid #eeece6;
+  padding-bottom: 16px;
+}
+
+.job-modal-footer {
+  background: #faf9f6;
+  border: 1px solid #eeece6;
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+
+.empty-state {
+  background: #fff;
+  border: 1px dashed var(--jh-line);
+}
+
+@media (max-width: 820px) {
+  .auth-box {
+    padding: 26px 20px;
+  }
+}
+
+/* ===== UI tur 8: boyut normalizasyonu (butonlar/metinler) ===== */
+:root {
+  font-size: 15px;
+}
+
+body {
+  font-size: 15px;
+}
+
+/* Başlık ölçeği */
+.dashboard h1 {
+  font-size: 24px;
+}
+
+.dashboard h2 {
+  font-size: 20px;
+}
+
+.dashboard h3 {
+  font-size: 16px;
+}
+
+.hero-copy h1 {
+  font-size: clamp(32px, 4vw, 44px);
+}
+
+.welcome-card h1 {
+  font-size: 26px;
+}
+
+.job-modal h2 {
+  font-size: 21px;
+}
+
+.auth-box h2 {
+  font-size: 22px;
+}
+
+.brand {
+  font-size: 16px;
+}
+
+/* Genel düğme ve form yazıları */
+.dashboard button {
+  font-size: 14px;
+}
+
+input,
+select,
+textarea {
+  font-size: 15px;
+}
+
+.dashboard label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.logout-button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+
+/* Admin düğmeleri */
+.admin-actions button {
+  min-height: 38px;
+  padding: 0 16px;
+  font-size: 14px;
+  border-radius: 10px;
+}
+
+.admin-history-button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 6px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--jh-navy);
+  background: #fff;
+  border: 1px solid #d8dee8;
+  border-radius: 8px;
+}
+
+.admin-history-button:hover {
+  border-color: var(--jh-navy);
+}
+
+/* CV yükleme / analiz düğmeleri */
+.resume-upload-button {
+  width: auto;
+  min-height: 44px;
+  padding: 0 20px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+  background: var(--jh-navy);
+  border-radius: 10px;
+}
+
+.resume-upload-button:hover {
+  background: #24365e;
+}
+
+.analyze-button {
+  width: auto;
+  min-height: 40px;
+  padding: 0 18px;
+  font-size: 14px;
+  border-radius: 10px;
+}
+
+/* Diğer düğme grupları */
+.jobs-view-switch button {
+  min-height: 38px;
+  font-size: 14px;
+}
+
+.jobs-pagination button {
+  min-height: 38px;
+  font-size: 14px;
+}
+
+.job-actions button {
+  min-height: 38px;
+}
+
+.job-detail-button {
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+
+.application-save-button {
+  min-height: 38px;
+  font-size: 13px;
+}
+
+.admin-table td {
+  font-size: 14px;
+}
+
+@media (max-width: 820px) {
+  .dashboard h1 {
+    font-size: 22px;
+  }
+
+  .jobs-view-switch {
+    flex-direction: row;
+  }
+
+  .jobs-view-switch button {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 0 10px;
+    font-size: 13px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .skeleton-card {
+    height: 130px;
+  }
+
+  .skeleton-tall {
+    height: 170px;
+  }
+
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+/* ===== UI tur 9: koyu üst bar, dokulu zemin, ikonlu sekmeler ===== */
+body {
+  background-color: #f7f5f0;
+  background-image: radial-gradient(rgba(20, 33, 61, 0.06) 1px, transparent 1.2px);
+  background-size: 22px 22px;
+}
+
+.dashboard {
+  background: transparent;
+}
+
+/* Koyu üst bar */
+.topbar {
+  background: #14213d;
+  border-bottom: 1px solid #0d1830;
+  box-shadow: 0 4px 18px rgba(20, 33, 61, 0.18);
+}
+
+.brand-name {
+  color: #fff;
+}
+
+.brand-icon {
+  background: #f2c96b;
+  color: #14213d;
+}
+
+.topbar-email {
+  color: #aeb8cc;
+}
+
+.logout-button {
+  background: transparent;
+  border-color: rgba(255, 255, 255, 0.35);
+  color: #fff;
+}
+
+.logout-button:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: #fff;
+  color: #fff;
+}
+
+/* Üst etiket: kehribar kare işareti */
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.eyebrow::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: #b7791f;
+  flex: 0 0 auto;
+}
+
+/* Sekme ikonları */
+.dashboard-nav button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.dashboard-nav button svg {
+  flex: 0 0 auto;
+}
+
+/* Kart kontrastı */
+.job-card,
+.application-card {
+  border-color: #ddd6c8;
+  box-shadow: 0 1px 2px rgba(20, 33, 61, 0.05), 0 12px 28px rgba(20, 33, 61, 0.07);
+}
+
+.job-card-header h3,
+.application-card-header h3 {
+  color: #14213d;
+  font-weight: 700;
+}
+
+.job-card-header p {
+  color: #3d4756;
+  font-weight: 600;
+}
+
+.job-applied-button {
+  background: #0f766e;
+  color: #fff;
+}
+
+.job-applied-button:hover:not(:disabled) {
+  background: #115e59;
+}
+
+.dashboard-heading > span {
+  background: #fff;
+  border: 1px solid #ddd6c8;
+  border-radius: 999px;
+  padding: 6px 13px;
+  color: #3d4756;
+  box-shadow: 0 1px 3px rgba(20, 33, 61, 0.06);
+}
+
+/* Giriş ekranı: koyu panelde nokta dokusu + kehribar ikonlar */
+.brand-panel {
+  background-color: #14213d;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1.2px);
+  background-size: 22px 22px;
+}
+
+.feature-list div span {
+  color: #e8b64c;
+}
+
+/* Detay penceresi başlık bandı */
+.job-modal-header {
+  background: #faf8f3;
+  border-bottom: 1px solid #eeece6;
+  margin: -28px -28px 0;
+  padding: 22px 28px 16px;
+  border-radius: 16px 16px 0 0;
+}
+
+@media (max-width: 820px) {
+  .job-modal-header {
+    margin: -20px -18px 0;
+    padding: 18px 18px 14px;
+    border-radius: 14px 14px 0 0;
+  }
+
+  .dashboard-nav button svg {
+    width: 19px;
+    height: 19px;
+  }
 }

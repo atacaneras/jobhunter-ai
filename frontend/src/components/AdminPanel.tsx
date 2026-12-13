@@ -181,7 +181,7 @@ export default function AdminPanel() {
       <div className="dashboard-heading">
         <div>
           <span className="eyebrow">KAYNAK YÖNETİMİ</span>
-          <h1>Admin paneli</h1>
+          <h1>Yönetim paneli</h1>
           <p>
             Kaynakların son tarama durumunu, ilan sayılarını ve hata geçmişini
             tek ekrandan takip et.

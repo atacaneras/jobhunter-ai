@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   getApplications,
   getJobMatches,
@@ -42,6 +42,100 @@ function stripHtml(value: string | null | undefined): string {
     .replace(/[ \t]+/g, " ")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
+}
+
+const AVATAR_COLORS = [
+  { bg: "#e8edf3", fg: "#33506e" },
+  { bg: "#e6efe7", fg: "#3d6b4f" },
+  { bg: "#f3ead9", fg: "#8a6d2f" },
+  { bg: "#f0e6e0", fg: "#8a5540" },
+  { bg: "#e9e7f0", fg: "#5a5480" },
+  { bg: "#e4efee", fg: "#2f6b66" },
+];
+
+function CompanyAvatar({ company, large = false }: { company: string; large?: boolean }) {
+  const name = company.trim() || "?";
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) hash = (hash * 31 + name.charCodeAt(i)) >>> 0;
+  const color = AVATAR_COLORS[hash % AVATAR_COLORS.length];
+  return (
+    <span
+      className={`company-avatar${large ? " company-avatar-lg" : ""}`}
+      style={{ background: color.bg, color: color.fg }}
+      aria-hidden="true"
+    >
+      {name.charAt(0).toUpperCase()}
+    </span>
+  );
+}
+
+function isNewJob(job: DetailJob): boolean {
+  const value = job.published_at || job.created_at;
+  if (!value) return false;
+  return Date.now() - new Date(value).getTime() < 3 * 24 * 3600 * 1000;
+}
+
+function scoreTier(score: number): string {
+  if (score >= 55) return "high";
+  if (score >= 35) return "mid";
+  return "low";
+}
+
+function ScoreRing({ score }: { score: number }) {
+  const size = 54;
+  const radius = size / 2 - 4;
+  const circumference = 2 * Math.PI * radius;
+  const offset = circumference * (1 - Math.max(0, Math.min(100, score)) / 100);
+  const color = score >= 55 ? "#178a50" : score >= 35 ? "#2f6fed" : "#94a3b8";
+  return (
+    <span className="score-ring" title={`Eşleşme: %${score}`}>
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+        <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="#e6ebf2" strokeWidth={4} />
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          fill="none"
+          stroke={color}
+          strokeWidth={4}
+          strokeLinecap="round"
+          strokeDasharray={circumference}
+          strokeDashoffset={offset}
+          transform={`rotate(-90 ${size / 2} ${size / 2})`}
+        />
+      </svg>
+      <span className="score-ring-text">%{score}</span>
+    </span>
+  );
+}
+
+function EmptyIcon({ children }: { children: ReactNode }) {
+  return <span className="empty-icon">{children}</span>;
+}
+
+const briefcaseIcon = (
+  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+    <rect x="3" y="7" width="18" height="13" rx="2" />
+    <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+    <path d="M3 13h18" />
+  </svg>
+);
+
+const searchIcon = (
+  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
+    <circle cx="11" cy="11" r="7" />
+    <path d="M16.5 16.5 21 21" />
+  </svg>
+);
+
+function SkeletonCards({ count = 3 }: { count?: number }) {
+  return (
+    <div className="jobs-list" aria-busy="true">
+      {Array.from({ length: count }).map((_, index) => (
+        <div key={index} className="skeleton-card" />
+      ))}
+    </div>
+  );
 }
 
 export default function JobsTab() {
@@ -171,10 +265,13 @@ export default function JobsTab() {
       <div className="job-modal-overlay" onClick={() => setSelectedJob(null)}>
         <div className="job-modal" onClick={(e) => e.stopPropagation()}>
           <div className="job-modal-header">
-            <div>
-              <span className="eyebrow">{job.source}</span>
-              <h2>{job.title}</h2>
-              <p>{job.company}</p>
+            <div className="job-title-block">
+              <CompanyAvatar company={job.company} large />
+              <div>
+                <span className="eyebrow">{job.source}</span>
+                <h2>{job.title}</h2>
+                <p>{job.company}</p>
+              </div>
             </div>
             <button type="button" className="job-modal-close" onClick={() => setSelectedJob(null)}>Kapat</button>
           </div>
@@ -193,7 +290,13 @@ export default function JobsTab() {
 
           {isMatch(job) && (
             <>
-              <div className="match-score match-score-large">%{job.match_score} eşleşme</div>
+              <div className="modal-score">
+                <ScoreRing score={job.match_score} />
+                <div>
+                  <strong>%{job.match_score} eşleşme</strong>
+                  <small>Profiline göre hesaplanır</small>
+                </div>
+              </div>
               {job.match_reasons.length > 0 && (
                 <div className="match-reasons">
                   {job.match_reasons.map((reason, index) => <span key={index}>{reason}</span>)}
@@ -245,7 +348,7 @@ export default function JobsTab() {
     <section className="jobs-section">
       <div className="dashboard-heading">
         <div>
-          <span className="eyebrow">CAREER OPPORTUNITIES</span>
+          <span className="eyebrow">KARİYER FIRSATLARI</span>
           <h1>İş İlanları</h1>
           <p>Profiline uygun fırsatları keşfet.</p>
         </div>
@@ -279,24 +382,36 @@ export default function JobsTab() {
           </div>
           {matchesError && <div className="error-message">{matchesError}</div>}
           {matchesLoading ? (
-            <div className="profile-loading">Sana uygun ilanlar hesaplanıyor...</div>
+            <SkeletonCards count={3} />
           ) : matchedJobs.length === 0 ? (
-            <div className="empty-state">Henüz eşleşen ilan bulunamadı. Profilindeki pozisyon, yetkinlik ve konum tercihlerini kontrol edebilirsin.</div>
+            <div className="empty-state">
+              <EmptyIcon>{briefcaseIcon}</EmptyIcon>
+              <p>Henüz eşleşen ilan bulunamadı. Profilindeki pozisyon, yetkinlik ve konum tercihlerini kontrol edebilirsin.</p>
+            </div>
           ) : (
             <div className="jobs-list">
               {matchedJobs.map((job) => (
                 <article className="job-card match-job-card" key={job.id}>
                   <div className="job-card-header">
-                    <div>
-                      <h3 className="job-title-link" onClick={() => setSelectedJob(job)}>{job.title}</h3>
-                      <p>{job.company}</p>
+                    <div className="job-title-block">
+                      <CompanyAvatar company={job.company} />
+                      <div>
+                        <h3 className="job-title-link" onClick={() => setSelectedJob(job)}>{job.title}</h3>
+                        <p>{job.company}</p>
+                      </div>
                     </div>
-                    <span className="match-score">%{job.match_score} eşleşme</span>
+                    <ScoreRing score={job.match_score} />
                   </div>
                   <div className="job-meta">
+                    {isNewJob(job) && <span className="new-badge">Yeni</span>}
                     {job.location && <span>{job.location}</span>}
                     {job.work_mode && <span>{job.work_mode}</span>}
                     {job.employment_type && <span>{job.employment_type}</span>}
+                    {job.salary_min != null && (
+                      <span className="salary-chip">
+                        {job.salary_min}{job.salary_max != null ? ` - ${job.salary_max}` : ""} {job.salary_currency || ""}
+                      </span>
+                    )}
                   </div>
                   {job.match_reasons.length > 0 && (
                     <div className="match-reasons">
@@ -309,7 +424,7 @@ export default function JobsTab() {
                       {job.matched_skills.map((skill, index) => <span key={`${job.id}-matched-${index}`}>{skill}</span>)}
                     </div>
                   )}
-                  {stripHtml(job.description) && <p className="job-description">{stripHtml(job.description).slice(0, 350)}{stripHtml(job.description).length > 350 ? "..." : ""}</p>}
+                  {stripHtml(job.description) && <p className="job-description">{stripHtml(job.description).slice(0, 650)}{stripHtml(job.description).length > 650 ? "..." : ""}</p>}
                   <div className="job-card-footer">
                     <button type="button" className="job-detail-button" onClick={() => setSelectedJob(job)}>Detay</button>
                     <a href={job.application_url} target="_blank" rel="noopener noreferrer" className="job-apply-link">İlanı görüntüle →</a>
@@ -352,26 +467,38 @@ export default function JobsTab() {
 
           {jobsError && <div className="error-message">{jobsError}</div>}
           {jobsLoading ? (
-            <div className="profile-loading">İlanlar yükleniyor...</div>
+            <SkeletonCards count={3} />
           ) : jobs.length === 0 ? (
-            <div className="empty-state">Henüz gösterilecek ilan bulunamadı.</div>
+            <div className="empty-state">
+              <EmptyIcon>{searchIcon}</EmptyIcon>
+              <p>Henüz gösterilecek ilan bulunamadı.</p>
+            </div>
           ) : (
             <div className="jobs-list">
               {jobs.map((job) => (
                 <article className="job-card" key={job.id}>
                   <div className="job-card-header">
-                    <div>
-                      <h3 className="job-title-link" onClick={() => setSelectedJob(job)}>{job.title}</h3>
-                      <p>{job.company}</p>
+                    <div className="job-title-block">
+                      <CompanyAvatar company={job.company} />
+                      <div>
+                        <h3 className="job-title-link" onClick={() => setSelectedJob(job)}>{job.title}</h3>
+                        <p>{job.company}</p>
+                      </div>
                     </div>
                     <span className="job-source">{job.source}</span>
                   </div>
                   <div className="job-meta">
+                    {isNewJob(job) && <span className="new-badge">Yeni</span>}
                     {job.location && <span>{job.location}</span>}
                     {job.work_mode && <span>{job.work_mode}</span>}
                     {job.employment_type && <span>{job.employment_type}</span>}
+                    {job.salary_min != null && (
+                      <span className="salary-chip">
+                        {job.salary_min}{job.salary_max != null ? ` - ${job.salary_max}` : ""} {job.salary_currency || ""}
+                      </span>
+                    )}
                   </div>
-                  {stripHtml(job.description) && <p className="job-description">{stripHtml(job.description).slice(0, 350)}{stripHtml(job.description).length > 350 ? "..." : ""}</p>}
+                  {stripHtml(job.description) && <p className="job-description">{stripHtml(job.description).slice(0, 650)}{stripHtml(job.description).length > 650 ? "..." : ""}</p>}
                   {job.skills?.length > 0 && (
                     <div className="job-skills">
                       {job.skills.slice(0, 8).map((skill, index) => <span key={`${job.id}-skill-${index}`}>{skill}</span>)}

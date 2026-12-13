@@ -186,28 +186,42 @@ export default function ApplicationsTab() {
       )}
 
       {loading ? (
-        <div className="profile-loading">
-          <div className="spinner" />
-          <p>Başvurular yükleniyor...</p>
+        <div className="applications-list" aria-busy="true">
+          <div className="skeleton-card skeleton-tall" />
+          <div className="skeleton-card skeleton-tall" />
         </div>
       ) : applications.length === 0 ? (
         <div className="empty-state">
-          Henüz başvuru kaydın yok. İş İlanları sekmesinden bir ilanı kaydedebilir veya "Başvurdum" olarak işaretleyebilirsin.
+          <span className="empty-icon">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M7 4a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v17l-5-4-5-4z" />
+            </svg>
+          </span>
+          <p>Henüz başvuru kaydın yok. İş İlanları sekmesinden bir ilanı kaydedebilir veya "Başvurdum" olarak işaretleyebilirsin.</p>
         </div>
       ) : filtered.length === 0 ? (
-        <div className="empty-state">Filtreye uyan başvuru bulunamadı.</div>
+        <div className="empty-state">
+          <span className="empty-icon">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
+              <circle cx="11" cy="11" r="7" />
+              <path d="M16.5 16.5 21 21" />
+            </svg>
+          </span>
+          <p>Filtreye uyan başvuru bulunamadı.</p>
+        </div>
       ) : (
         <div className="applications-list">
           {filtered.map((application) => {
             const due = isDue(application.follow_up_at) && !isClosed(application.status);
             return (
-              <article className={`application-card ${due ? "due" : ""}`} key={application.id}>
+              <article className={`application-card ${due ? "due" : ""} status-${application.status}`} key={application.id}>
                 <div className="application-card-header">
                   <div>
                     <h3>{application.job_title}</h3>
                     <p>{application.company}</p>
                   </div>
                   <select
+                    className={`status-select status-${application.status}`}
                     value={application.status}
                     disabled={savingId === application.id}
                     onChange={(event) =>

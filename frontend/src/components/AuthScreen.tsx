@@ -52,7 +52,7 @@ export default function AuthScreen({ onAuthenticated }: AuthScreenProps) {
           </a>
 
           <div className="hero-copy">
-            <span className="eyebrow">YOUR NEXT OPPORTUNITY</span>
+            <span className="eyebrow">SONRAKİ FIRSATIN</span>
             <h1>
               Doğru işi bulmak,
               <br />

@@ -1,0 +1,81 @@
+from datetime import datetime, timezone
+
+from app.api.routes import jobs as jobs_route
+from app.models.application import Application
+from app.models.job import Job
+from app.models.profile import UserProfile
+
+
+def _job(source_job_id, title, description, published_at):
+    return Job(
+        source="test",
+        source_job_id=source_job_id,
+        title=title,
+        company="Example Co",
+        description=description,
+        application_url=f"https://example.com/jobs/{source_job_id}",
+        skills=["C#", ".NET"] if "Backend" in title else [],
+        is_active=True,
+        published_at=published_at,
+    )
+
+
+def test_old_high_match_job_survives_candidate_limit(
+    client, db_session, user, auth_headers, monkeypatch
+):
+    monkeypatch.setattr(jobs_route, "MAX_MATCH_CANDIDATES", 1)
+    jobs_route._MATCH_CACHE.clear()
+
+    db_session.add(
+        UserProfile(
+            user_id=user.id,
+            skills=["C#", ".NET"],
+            target_job_titles=["Backend Developer"],
+        )
+    )
+    old_high = _job(
+        "old-high",
+        "Backend Developer",
+        "C# .NET remote role",
+        datetime(2026, 12, 1, tzinfo=timezone.utc),
+    )
+    newer_low_1 = _job(
+        "new-low-1",
+        "Nurse",
+        "health care role",
+        datetime(2026, 12, 12, tzinfo=timezone.utc),
+    )
+    newer_low_2 = _job(
+        "new-low-2",
+        "Driver",
+        "logistics role",
+        datetime(2026, 12, 13, tzinfo=timezone.utc),
+    )
+    db_session.add_all([old_high, newer_low_1, newer_low_2])
+    db_session.commit()
+
+    response = client.get("/api/jobs/matches", headers=auth_headers)
+
+    assert response.status_code == 200
+    items = response.json()["items"]
+    assert [item["title"] for item in items] == ["Backend Developer"]
+
+    # hide_tracked bu ilanı (başvuru kaydı oluşturulunca) elemeli.
+    db_session.add(
+        Application(
+            user_id=user.id,
+            job_id=old_high.id,
+            job_title=old_high.title,
+            company=old_high.company,
+            application_url=old_high.application_url,
+            source=old_high.source,
+            status="applied",
+        )
+    )
+    db_session.commit()
+
+    hidden = client.get(
+        "/api/jobs/matches?hide_tracked=true", headers=auth_headers
+    )
+    assert hidden.status_code == 200
+    assert hidden.json()["items"] == []

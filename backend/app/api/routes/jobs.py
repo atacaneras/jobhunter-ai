@@ -1,10 +1,9 @@
 from uuid import UUID
 from datetime import timezone
-import re
 import time
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import func, or_
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
@@ -15,14 +14,19 @@ from app.schemas.job import JobResponse, JobSearchResponse
 from app.models.profile import UserProfile
 from app.models.application import Application
 from app.schemas.job import JobMatchResponse, JobMatchSearchResponse
-from app.services.job_matcher import calculate_job_match, get_list, normalize
+from app.services.job_matcher import (
+    calculate_job_match,
+    get_list,
+    get_skill_aliases,
+    normalize,
+)
 from app.api.deps import get_current_admin
 from app.tasks.job_tasks import collect_jobs_task
 from app.core.celery_app import celery_app
 
 router = APIRouter(prefix="/jobs", tags=["Jobs"])
 
-MAX_MATCH_CANDIDATES = 1200
+MAX_MATCH_CANDIDATES = 400
 MATCH_CACHE_TTL_SECONDS = 120
 _MATCH_CACHE: dict[tuple, tuple[float, list[dict]]] = {}
 
@@ -36,35 +40,54 @@ def get_job_recency(job: Job) -> float:
     return published_at.timestamp()
 
 
-def _match_keywords(profile: UserProfile) -> list[str]:
-    raw = get_list(profile.target_job_titles) + get_list(profile.skills)
-    keywords: list[str] = []
-    seen: set[str] = set()
-    for value in raw:
-        for token in re.split(r"[^a-z0-9+#.]+", normalize(value)):
-            if len(token) < 3 or token in seen:
-                continue
-            seen.add(token)
-            keywords.append(token)
-    return keywords[:12]
-
-
 def _candidate_jobs(db: Session, profile: UserProfile) -> list[Job]:
-    query = db.query(Job).filter(Job.is_active.is_(True))
-    keywords = _match_keywords(profile)
-    if keywords:
-        filters = []
-        for keyword in keywords:
-            term = f"%{keyword}%"
-            filters.append(Job.title.ilike(term))
-            filters.append(Job.description.ilike(term))
-        query = query.filter(or_(*filters))
+    """Hızlı ucuz ön-skorlama ile en uygun MAX_MATCH_CANDIDATES ilanı seç.
 
-    return (
-        query.order_by(Job.published_at.desc().nullslast(), Job.created_at.desc())
-        .limit(MAX_MATCH_CANDIDATES)
-        .all()
-    )
+    Tüm aktif ilanlar düz metin aramasıyla (C katmanında `in`) kabaca
+    sıralanır; yalnızca ilk adaylara tam (regex'li) eşleştirme uygulanır.
+    Recency'ye göre kesmek eski yüksek eşleşmeli ilanları dışarıda
+    bırakıyordu; bu yüzden sıralama puana göredir.
+    """
+    jobs = db.query(Job).filter(Job.is_active.is_(True)).all()
+
+    skills = get_list(profile.skills)
+    alias_terms = [get_skill_aliases(skill) for skill in skills]
+    titles = [normalize(t) for t in get_list(profile.target_job_titles)]
+    title_words = [set(t.split()) for t in titles]
+
+    scored: list[tuple[float, float, Job]] = []
+
+    for job in jobs:
+        text = " ".join(
+            [job.title or "", " ".join(get_list(job.skills)), job.description or ""]
+        ).casefold()
+
+        hits = 0
+        for aliases in alias_terms:
+            for alias in aliases:
+                if alias and alias in text:
+                    hits += 1
+                    break
+
+        skill_score = hits / len(skills) * 100 if skills else 0
+
+        normalized_title = normalize(job.title)
+        job_words = set(normalized_title.split())
+        title_score = 0.0
+
+        for title_norm, words in zip(titles, title_words):
+            if title_norm and f" {title_norm} " in f" {normalized_title} ":
+                title_score = 100.0
+                break
+            if words:
+                title_score = max(title_score, len(words & job_words) / len(words) * 100)
+
+        cheap_score = skill_score * 0.65 + title_score * 0.35
+        scored.append((cheap_score, get_job_recency(job), job))
+
+    scored.sort(key=lambda item: (item[0], item[1]), reverse=True)
+
+    return [job for _, _, job in scored[:MAX_MATCH_CANDIDATES]]
 
 
 def _tracked_job_ids(db: Session, user_id: UUID) -> set[UUID]:

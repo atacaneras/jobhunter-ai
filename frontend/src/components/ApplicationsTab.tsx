@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   deleteApplication,
   getApplications,
@@ -22,6 +22,16 @@ function formatDate(value: string | null) {
   return new Date(value).toLocaleDateString("tr-TR");
 }
 
+function isDue(value: string | null) {
+  if (!value) return false;
+  const today = new Date().toISOString().slice(0, 10);
+  return value.slice(0, 10) <= today;
+}
+
+function isClosed(status: ApplicationStatus) {
+  return status === "rejected" || status === "withdrawn";
+}
+
 export default function ApplicationsTab() {
   const [applications, setApplications] = useState<Application[]>([]);
   const [loading, setLoading] = useState(true);
@@ -29,18 +39,17 @@ export default function ApplicationsTab() {
   const [success, setSuccess] = useState("");
   const [savingId, setSavingId] = useState<string | null>(null);
   const [notesDrafts, setNotesDrafts] = useState<Record<string, string>>({});
+  const [statusFilter, setStatusFilter] = useState<"all" | ApplicationStatus | "due">("all");
+  const [search, setSearch] = useState("");
 
   async function loadApplications() {
     setLoading(true);
     setError("");
-
     try {
       const data = await getApplications();
       setApplications(data);
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Başvurular yüklenemedi."
-      );
+      setError(err instanceof Error ? err.message : "Başvurular yüklenemedi.");
     } finally {
       setLoading(false);
     }
@@ -56,14 +65,10 @@ export default function ApplicationsTab() {
     );
   }
 
-  async function handleStatusChange(
-    application: Application,
-    status: ApplicationStatus
-  ) {
+  async function handleStatusChange(application: Application, status: ApplicationStatus) {
     setSavingId(application.id);
     setError("");
     setSuccess("");
-
     try {
       const updated = await updateApplication(application.id, { status });
       replaceApplication(updated);
@@ -77,11 +82,9 @@ export default function ApplicationsTab() {
 
   async function handleSaveNotes(application: Application) {
     const notes = notesDrafts[application.id] ?? application.notes ?? "";
-
     setSavingId(application.id);
     setError("");
     setSuccess("");
-
     try {
       const updated = await updateApplication(application.id, {
         notes: notes.trim() ? notes.trim() : null,
@@ -99,7 +102,6 @@ export default function ApplicationsTab() {
     setSavingId(application.id);
     setError("");
     setSuccess("");
-
     try {
       const updated = await updateApplication(application.id, {
         follow_up_at: value ? `${value}T00:00:00Z` : null,
@@ -107,28 +109,20 @@ export default function ApplicationsTab() {
       replaceApplication(updated);
       setSuccess("Takip tarihi güncellendi.");
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Takip tarihi güncellenemedi."
-      );
+      setError(err instanceof Error ? err.message : "Takip tarihi güncellenemedi.");
     } finally {
       setSavingId(null);
     }
   }
 
   async function handleDelete(application: Application) {
-    if (!window.confirm("Bu başvuru kaydını silmek istediğine emin misin?")) {
-      return;
-    }
-
+    if (!window.confirm("Bu başvuru kaydını silmek istediğine emin misin?")) return;
     setSavingId(application.id);
     setError("");
     setSuccess("");
-
     try {
       await deleteApplication(application.id);
-      setApplications((previous) =>
-        previous.filter((item) => item.id !== application.id)
-      );
+      setApplications((previous) => previous.filter((item) => item.id !== application.id));
       setSuccess("Başvuru kaydı silindi.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Kayıt silinemedi.");
@@ -137,22 +131,59 @@ export default function ApplicationsTab() {
     }
   }
 
+  const dueCount = useMemo(
+    () => applications.filter((a) => isDue(a.follow_up_at) && !isClosed(a.status)).length,
+    [applications]
+  );
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return applications.filter((a) => {
+      if (statusFilter === "due") {
+        if (!(isDue(a.follow_up_at) && !isClosed(a.status))) return false;
+      } else if (statusFilter !== "all" && a.status !== statusFilter) {
+        return false;
+      }
+      if (q) {
+        const hay = `${a.job_title} ${a.company}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [applications, search, statusFilter]);
+
   return (
     <section className="applications-section">
       <div className="dashboard-heading">
         <div>
           <span className="eyebrow">BAŞVURU TAKİBİ</span>
           <h1>Başvurularım</h1>
-          <p>
-            Kaydettiğin ve başvurduğun ilanları, durumlarını ve notlarını tek
-            yerden takip et.
-          </p>
+          <p>Kaydettiğin ve başvurduğun ilanları, durumlarını ve notlarını tek yerden takip et.</p>
         </div>
         <span>{applications.length} kayıt</span>
       </div>
 
       {error && <div className="message error">{error}</div>}
       {success && <div className="message success">{success}</div>}
+
+      {!loading && applications.length > 0 && (
+        <div className="applications-filters">
+          <input
+            type="text"
+            placeholder="İlan veya şirket ara..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+          <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as "all" | ApplicationStatus | "due")}>
+            <option value="all">Tüm durumlar</option>
+            <option value="due">Takibi gelen ({dueCount})</option>
+            {statusOptions.map((status) => (
+              <option key={status} value={status}>{statusLabels[status]}</option>
+            ))}
+          </select>
+          {dueCount > 0 && <span className="due-badge">{dueCount} takip zamanı geldi</span>}
+        </div>
+      )}
 
       {loading ? (
         <div className="profile-loading">
@@ -161,115 +192,96 @@ export default function ApplicationsTab() {
         </div>
       ) : applications.length === 0 ? (
         <div className="empty-state">
-          Henüz başvuru kaydın yok. İş İlanları sekmesinden bir ilanı
-          kaydedebilir veya "Başvurdum" olarak işaretleyebilirsin.
+          Henüz başvuru kaydın yok. İş İlanları sekmesinden bir ilanı kaydedebilir veya "Başvurdum" olarak işaretleyebilirsin.
         </div>
+      ) : filtered.length === 0 ? (
+        <div className="empty-state">Filtreye uyan başvuru bulunamadı.</div>
       ) : (
         <div className="applications-list">
-          {applications.map((application) => (
-            <article className="application-card" key={application.id}>
-              <div className="application-card-header">
-                <div>
-                  <h3>{application.job_title}</h3>
-                  <p>{application.company}</p>
-                </div>
-
-                <select
-                  value={application.status}
-                  disabled={savingId === application.id}
-                  onChange={(event) =>
-                    void handleStatusChange(
-                      application,
-                      event.target.value as ApplicationStatus
-                    )
-                  }
-                >
-                  {statusOptions.map((status) => (
-                    <option value={status} key={status}>
-                      {statusLabels[status]}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="application-meta">
-                <span>{application.source}</span>
-                <span>Kayıt: {formatDate(application.created_at)}</span>
-                {application.applied_at && (
-                  <span>Başvuru: {formatDate(application.applied_at)}</span>
-                )}
-                <a
-                  href={application.application_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  İlanı aç →
-                </a>
-              </div>
-
-              <div className="application-fields">
-                <div className="profile-field">
-                  <label>Notlar</label>
-                  <textarea
-                    rows={3}
-                    value={
-                      notesDrafts[application.id] ?? application.notes ?? ""
-                    }
-                    onChange={(event) =>
-                      setNotesDrafts((previous) => ({
-                        ...previous,
-                        [application.id]: event.target.value,
-                      }))
-                    }
-                    placeholder="Görüşme notları, iletişim bilgileri..."
-                  />
-                  <button
-                    type="button"
-                    className="application-save-button"
+          {filtered.map((application) => {
+            const due = isDue(application.follow_up_at) && !isClosed(application.status);
+            return (
+              <article className={`application-card ${due ? "due" : ""}`} key={application.id}>
+                <div className="application-card-header">
+                  <div>
+                    <h3>{application.job_title}</h3>
+                    <p>{application.company}</p>
+                  </div>
+                  <select
+                    value={application.status}
                     disabled={savingId === application.id}
-                    onClick={() => void handleSaveNotes(application)}
-                  >
-                    Notu kaydet
-                  </button>
-                </div>
-
-                <div className="profile-field">
-                  <label>Takip tarihi</label>
-                  <input
-                    type="date"
-                    value={
-                      application.follow_up_at
-                        ? application.follow_up_at.slice(0, 10)
-                        : ""
-                    }
                     onChange={(event) =>
-                      void handleFollowUp(application, event.target.value)
+                      void handleStatusChange(application, event.target.value as ApplicationStatus)
                     }
-                  />
+                  >
+                    {statusOptions.map((status) => (
+                      <option value={status} key={status}>{statusLabels[status]}</option>
+                    ))}
+                  </select>
                 </div>
-              </div>
 
-              {application.events.length > 0 && (
-                <div className="application-timeline">
-                  {application.events.map((event) => (
-                    <span key={event.id}>
-                      {statusLabels[event.status]} ·{" "}
-                      {formatDate(event.created_at)}
+                <div className="application-meta">
+                  <span>{application.source}</span>
+                  <span>Kayıt: {formatDate(application.created_at)}</span>
+                  {application.applied_at && <span>Başvuru: {formatDate(application.applied_at)}</span>}
+                  {application.follow_up_at && (
+                    <span className={due ? "follow-up-due" : ""}>
+                      Takip: {formatDate(application.follow_up_at)}{due ? " (zamanı geldi)" : ""}
                     </span>
-                  ))}
+                  )}
+                  <a href={application.application_url} target="_blank" rel="noopener noreferrer">İlanı aç →</a>
                 </div>
-              )}
 
-              <button
-                type="button"
-                className="application-delete-button"
-                disabled={savingId === application.id}
-                onClick={() => void handleDelete(application)}
-              >
-                Kaydı sil
-              </button>
-            </article>
-          ))}
+                <div className="application-fields">
+                  <div className="profile-field">
+                    <label>Notlar</label>
+                    <textarea
+                      rows={3}
+                      value={notesDrafts[application.id] ?? application.notes ?? ""}
+                      onChange={(event) =>
+                        setNotesDrafts((previous) => ({ ...previous, [application.id]: event.target.value }))
+                      }
+                      placeholder="Görüşme notları, iletişim bilgileri..."
+                    />
+                    <button
+                      type="button"
+                      className="application-save-button"
+                      disabled={savingId === application.id}
+                      onClick={() => void handleSaveNotes(application)}
+                    >
+                      Notu kaydet
+                    </button>
+                  </div>
+
+                  <div className="profile-field">
+                    <label>Takip tarihi</label>
+                    <input
+                      type="date"
+                      value={application.follow_up_at ? application.follow_up_at.slice(0, 10) : ""}
+                      onChange={(event) => void handleFollowUp(application, event.target.value)}
+                    />
+                  </div>
+                </div>
+
+                {application.events.length > 0 && (
+                  <div className="application-timeline">
+                    {application.events.map((event) => (
+                      <span key={event.id}>{statusLabels[event.status]} · {formatDate(event.created_at)}</span>
+                    ))}
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  className="application-delete-button"
+                  disabled={savingId === application.id}
+                  onClick={() => void handleDelete(application)}
+                >
+                  Kaydı sil
+                </button>
+              </article>
+            );
+          })}
         </div>
       )}
     </section>

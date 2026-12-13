@@ -2018,3 +2018,26 @@ button {
 }
 
 .admin-row-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+/* job detail */
+.job-title-link { cursor: pointer; }
+.job-title-link:hover { color: #1f5bc4; }
+.job-card-footer { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-top:10px; }
+.job-detail-button { background:none; border:1px solid #d7deeb; color:#1f3a68; padding:6px 12px; border-radius:8px; font-size:13px; font-weight:600; cursor:pointer; }
+.job-detail-button:hover { background:#f3f6fb; }
+.job-modal-overlay { position:fixed; inset:0; background:rgba(23,32,51,.45); display:flex; align-items:center; justify-content:center; padding:24px; z-index:1000; }
+.job-modal { background:#fff; border-radius:18px; max-width:860px; width:100%; max-height:85vh; overflow:auto; padding:28px; box-shadow:0 20px 60px rgba(0,0,0,.2); }
+.job-modal-header { display:flex; justify-content:space-between; gap:16px; align-items:flex-start; margin-bottom:16px; }
+.job-modal-header h2 { margin:4px 0; font-size:24px; color:#172033; }
+.job-modal-header p { margin:0; color:#6d7891; }
+.job-modal-close { border:none; background:#eef1f7; color:#172033; padding:8px 14px; border-radius:10px; font-weight:600; cursor:pointer; }
+.job-description-full { white-space:pre-wrap; line-height:1.7; color:#344054; margin:16px 0; }
+.job-modal-footer { display:flex; justify-content:space-between; align-items:center; gap:16px; margin-top:20px; padding-top:16px; border-top:1px solid #e8ecf4; }
+.match-score-large { margin:10px 0; display:inline-block; }
+
+/* applications filters */
+.applications-filters { display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-bottom:16px; }
+.applications-filters input, .applications-filters select { border:1px solid #d7deeb; border-radius:10px; padding:10px 12px; background:#fff; }
+.applications-filters input { min-width:240px; flex:1; }
+.due-badge { background:#fff4dc; color:#8a5a00; padding:6px 12px; border-radius:999px; font-size:12px; font-weight:600; }
+.application-card.due { border-color:#f0d48a; }
+.follow-up-due { color:#b26a00; font-weight:700; }

@@ -7,6 +7,7 @@ import JobsTab from "./components/JobsTab";
 import ApplicationsTab from "./components/ApplicationsTab";
 import AdminPanel from "./components/AdminPanel";
 import "./style.css";
+import "./responsive.css";
 
 type Tab = "profile" | "jobs" | "applications" | "admin";
 

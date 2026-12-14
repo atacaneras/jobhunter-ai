@@ -29,7 +29,7 @@ function isMatch(job: DetailJob): job is JobMatch {
   return "match_score" in job;
 }
 
-function stripHtml(value: string | null | undefined): string {
+export function stripHtml(value: string | null | undefined): string {
   if (!value) return "";
   const container = document.createElement("div");
   container.innerHTML = value;
@@ -54,7 +54,7 @@ const AVATAR_COLORS = [
   { bg: "#e4efee", fg: "#2f6b66" },
 ];
 
-function CompanyAvatar({ company, large = false }: { company: string; large?: boolean }) {
+export function CompanyAvatar({ company, large = false }: { company: string; large?: boolean }) {
   const name = company.trim() || "?";
   let hash = 0;
   for (let i = 0; i < name.length; i++) hash = (hash * 31 + name.charCodeAt(i)) >>> 0;
@@ -76,13 +76,13 @@ function isNewJob(job: DetailJob): boolean {
   return Date.now() - new Date(value).getTime() < 3 * 24 * 3600 * 1000;
 }
 
-function scoreTier(score: number): string {
+export function scoreTier(score: number): string {
   if (score >= 55) return "high";
   if (score >= 35) return "mid";
   return "low";
 }
 
-function pageWindow(current: number, total: number): Array<number | "…"> {
+export function pageWindow(current: number, total: number): Array<number | "…"> {
   if (total <= 7) {
     return Array.from({ length: total }, (_, i) => i + 1);
   }

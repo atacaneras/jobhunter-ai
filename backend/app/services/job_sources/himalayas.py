@@ -67,7 +67,7 @@ class HimalayasSource(JobSource):
                         for value in (item.get("locationRestrictions") or [])
                         if str(value).strip()
                     ]
-                    job_location = ", ".join(locations)
+                    job_location = ", ".join(locations)[:250].rstrip(", ")
                     categories = [
                         str(value).strip()
                         for value in (item.get("categories") or [])

@@ -3,7 +3,9 @@ import asyncio
 import httpx
 
 from app.services.job_sources.himalayas import HimalayasSource
+from app.services.job_sources.jobicy import JobicySource
 from app.services.job_sources.remoteok import RemoteOKSource
+from app.services.job_sources.weworkremotely import WeWorkRemotelySource
 
 
 def build_client(handler) -> httpx.AsyncClient:
@@ -160,3 +162,139 @@ def test_himalayas_skips_non_yearly_salary():
 
     assert result.jobs[0].salary_min is None
     assert result.jobs[0].salary_max is None
+
+
+def test_jobicy_parses_and_paginates():
+    def handler(request: httpx.Request) -> httpx.Response:
+        cursor = request.url.params.get("cursor")
+        if cursor:
+            return httpx.Response(
+                200,
+                json={
+                    "hasMore": False,
+                    "nextCursor": None,
+                    "jobs": [
+                        {
+                            "id": 2,
+                            "jobTitle": "Backend Engineer",
+                            "companyName": "Beta",
+                            "jobGeo": "Worldwide",
+                            "jobIndustry": ["Backend"],
+                            "jobType": ["Full-Time"],
+                            "jobLevel": "Senior",
+                            "jobDescription": "<p>APIs and more</p>",
+                            "pubDate": "2026-12-10T09:00:00+00:00",
+                            "url": "https://jobicy.com/jobs/2",
+                        }
+                    ],
+                },
+            )
+        return httpx.Response(
+            200,
+            json={
+                "hasMore": True,
+                "nextCursor": "abc123",
+                "jobs": [
+                    {
+                        "id": 1,
+                        "jobTitle": "Backend Developer",
+                        "companyName": "Acme",
+                        "jobGeo": "Europe",
+                        "jobIndustry": ["DevOps"],
+                        "jobType": ["Full-Time"],
+                        "jobLevel": "Mid-Level",
+                        "jobDescription": "<p>Build <b>APIs</b></p>",
+                        "pubDate": "2026-12-10T09:00:00+00:00",
+                        "url": "https://jobicy.com/jobs/1",
+                    }
+                ],
+            },
+        )
+
+    source = JobicySource(client=build_client(handler))
+    result = asyncio.run(source.search(query="backend"))
+
+    assert result.complete is True
+    assert [job.title for job in result.jobs] == [
+        "Backend Developer",
+        "Backend Engineer",
+    ]
+    first = result.jobs[0]
+    assert first.source == "jobicy"
+    assert first.source_job_id == "1"
+    assert first.company == "Acme"
+    assert first.location == "Europe"
+    assert first.skills == ["DevOps"]
+    assert first.employment_type == "Full-Time"
+    assert first.experience_level == "Mid-Level"
+    assert first.description == "Build APIs"
+    assert first.published_at is not None
+
+
+def test_weworkremotely_parses_rss():
+    rss = """<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel>
+<item>
+<title>Acme: Senior Python Developer</title>
+<region>Anywhere in the World</region>
+<category>Programming</category>
+<description>&lt;p&gt;Build &lt;b&gt;APIs&lt;/b&gt;&lt;/p&gt;</description>
+<pubDate>Thu, 10 Dec 2026 09:00:00 +0000</pubDate>
+<guid>https://weworkremotely.com/remote-jobs/acme-senior-python-1</guid>
+<link>https://weworkremotely.com/remote-jobs/acme-senior-python-1?utm_source=rss</link>
+</item>
+<item>
+<title>Other: Nurse</title>
+<region>USA Only</region>
+<category>Health</category>
+<description>&lt;p&gt;Care role&lt;/p&gt;</description>
+<pubDate>Thu, 10 Dec 2026 10:00:00 +0000</pubDate>
+<guid>https://weworkremotely.com/remote-jobs/other-nurse-2</guid>
+<link>https://weworkremotely.com/remote-jobs/other-nurse-2</link>
+</item>
+</channel></rss>"""
+
+    source = WeWorkRemotelySource(
+        client=build_client(lambda request: httpx.Response(200, text=rss))
+    )
+    result = asyncio.run(source.search(query="python", max_pages=1))
+
+    assert result.complete is True
+    assert len(result.jobs) == 1
+    job = result.jobs[0]
+    assert job.source == "weworkremotely"
+    assert job.title == "Senior Python Developer"
+    assert job.company == "Acme"
+    assert job.location == "Anywhere in the World"
+    assert job.skills == ["Programming"]
+    assert job.description == "Build APIs"
+    assert str(job.application_url) == (
+        "https://weworkremotely.com/remote-jobs/acme-senior-python-1"
+    )
+    assert job.published_at is not None
+
+
+def test_himalayas_truncates_long_location_list():
+    job = {
+        "guid": "abc-200",
+        "title": "Backend Engineer",
+        "companyName": "Example Inc",
+        "locationRestrictions": [f"Country {i}" for i in range(60)],
+        "categories": [],
+        "description": "Role",
+        "applicationLink": "https://himalayas.app/jobs/abc-200",
+    }
+
+    source = HimalayasSource(
+        client=build_client(
+            lambda request: httpx.Response(
+                200,
+                json={"jobs": [job], "totalCount": 1},
+            )
+        )
+    )
+
+    result = asyncio.run(source.search(query="", max_pages=1))
+
+    assert len(result.jobs) == 1
+    assert len(result.jobs[0].location) <= 250

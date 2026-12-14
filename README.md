@@ -35,11 +35,13 @@ CI (`.github/workflows/ci.yml`) runs these tests, applies migrations on a fresh 
 
 Enabled adapters (`backend/app/services/job_sources/`):
 
-- **Arbeitnow** – full-sync capable; paginated API.
-- **RemoteOK** – latest listings; links back to the RemoteOK posting (API terms).
-- **Himalayas** – paginated listings (20 per page).
+- **Arbeitnow** - full-sync capable; paginated API.
+- **RemoteOK** - latest listings; links back to the RemoteOK posting (API terms).
+- **Himalayas** - paginated listings (20 per page).
+- **Jobicy** - cursor-paginated listings (20 per page).
+- **We Work Remotely** - RSS feed (all categories).
 
-RemoteOK and Himalayas are treated as living snapshots: a full sync refreshes their latest listings but does not deactivate previously collected jobs. New adapters only need to implement `JobSource.search` and be registered in `get_sources()`; they appear in the admin panel automatically.
+RemoteOK, Himalayas, Jobicy and We Work Remotely are treated as living snapshots: a full sync refreshes their latest listings but does not deactivate previously collected jobs. New adapters only need to implement `JobSource.search` and be registered in `get_sources()`; they appear in the admin panel automatically.
 
 ## Application tracking
 

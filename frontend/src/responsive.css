@@ -150,6 +150,42 @@ button {
   white-space: nowrap;
 }
 
+/* Başlıklar hiçbir genişlikte ortalanmaz: her zaman sol kenardan başlar.
+   (.jobs-section .dashboard-heading kuralı align-items:center içerdiği için
+   dar ekranda başlığı ortalıyordu; burada açıkça sıfırlanıyor.) */
+.dashboard-heading,
+.jobs-section .dashboard-heading,
+.applications-section .dashboard-heading,
+.admin-section .dashboard-heading,
+.matches-section .dashboard-heading {
+  text-align: left;
+  justify-content: space-between;
+}
+
+.dashboard-heading > div,
+.dashboard-heading h1,
+.dashboard-heading p,
+.dashboard-heading .eyebrow {
+  text-align: left;
+}
+
+@media (max-width: 1024px) {
+  .dashboard-heading,
+  .jobs-section .dashboard-heading,
+  .applications-section .dashboard-heading,
+  .admin-section .dashboard-heading,
+  .matches-section .dashboard-heading {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-start;
+    gap: 6px;
+  }
+
+  .dashboard-heading > span {
+    margin-left: 0;
+  }
+}
+
 /* --- Filtre çubukları: tek satır akışı, eşit yükseklik ----------------- */
 .jobs-filters,
 .matches-filters,
@@ -559,5 +595,42 @@ button {
   .job-card,
   .application-card {
     padding: 16px;
+  }
+}
+
+/* --- Dokunma hedefleri ve dikey ritim ---------------------------------- */
+@media (max-width: 1024px) {
+  .dashboard-container { margin-block: 22px 26px; }
+  .dashboard-nav { margin-bottom: 20px; }
+  .dashboard-heading { margin-bottom: 18px; padding-bottom: 14px; }
+}
+
+@media (max-width: 640px) {
+  .job-card-footer .job-detail-button,
+  .job-card-footer .job-copy-button,
+  .job-card-footer .job-apply-link,
+  .job-modal-footer .job-copy-button,
+  .job-modal-footer .job-apply-link {
+    height: 44px;
+    min-height: 44px;
+  }
+
+  .job-card-footer .job-detail-button,
+  .job-card-footer .job-copy-button,
+  .job-card-footer .job-apply-link { padding-inline: 12px; }
+
+  .csv-export-button,
+  .jobs-filters > button,
+  .job-actions button {
+    min-height: 44px;
+  }
+
+  .dashboard-nav {
+    box-shadow: 0 -8px 20px rgba(20, 33, 61, 0.08);
+  }
+
+  .job-card,
+  .application-card {
+    border-radius: 14px;
   }
 }

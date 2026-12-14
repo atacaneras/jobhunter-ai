@@ -29,6 +29,7 @@ def get_current_user(
             raise unauthorized
 
         user_id = UUID(payload["sub"])
+        token_version = int(payload.get("ver", 0))
 
     except (jwt.InvalidTokenError, ValueError, KeyError, TypeError):
         raise unauthorized
@@ -36,6 +37,9 @@ def get_current_user(
     user = db.get(User, user_id)
 
     if user is None or not user.is_active:
+        raise unauthorized
+
+    if token_version != user.token_version:
         raise unauthorized
 
     return user

@@ -429,6 +429,7 @@ export interface JobMatch extends Job {
   match_score: number;
   matched_skills: string[];
   missing_skills: string[];
+  suggestions: string[];
   match_reasons: string[];
 }
 

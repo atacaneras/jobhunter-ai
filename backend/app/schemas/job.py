@@ -79,6 +79,7 @@ class JobMatchResponse(JobResponse):
     match_score: int
     matched_skills: list[str] = Field(default_factory=list)
     missing_skills: list[str] = Field(default_factory=list)
+    suggestions: list[str] = Field(default_factory=list)
     match_reasons: list[str] = Field(default_factory=list)
 
 

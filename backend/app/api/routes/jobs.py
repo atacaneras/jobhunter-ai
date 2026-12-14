@@ -231,6 +231,7 @@ def list_job_matches(
             "match_score": item["match_score"],
             "matched_skills": item["matched_skills"],
             "missing_skills": item["missing_skills"],
+            "suggestions": item.get("suggestions", []),
             "match_reasons": item["match_reasons"],
         })
         items.append(JobMatchResponse(**job_data))

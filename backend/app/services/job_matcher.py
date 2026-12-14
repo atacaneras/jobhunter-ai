@@ -78,6 +78,141 @@ def get_skill_aliases(skill: str) -> set[str]:
     return {normalized}
 
 
+SKILL_DISPLAY_NAMES = {
+    "c#": "C#",
+    "postgresql": "PostgreSQL",
+    "javascript": "JavaScript",
+    "react": "React",
+    ".net": ".NET",
+    "asp.net core": "ASP.NET Core",
+    "c++": "C++",
+    "kubernetes": "Kubernetes",
+    "mongodb": "MongoDB",
+    "mysql": "MySQL",
+    "aws": "AWS",
+    "azure": "Azure",
+    "gcp": "GCP",
+    "sql server": "SQL Server",
+    "vue": "Vue.js",
+    "react native": "React Native",
+    "html": "HTML",
+    "css": "CSS",
+    "sass": "Sass",
+    "tailwind": "Tailwind CSS",
+    "entity framework core": "Entity Framework Core",
+    "ci cd": "CI/CD",
+    "restful apis": "REST API",
+    "jwt": "JWT",
+    "microservices": "Microservices",
+    "node.js": "Node.js",
+    "oop": "OOP",
+}
+
+MISSING_SKILL_LIMIT = 3
+SUGGESTION_LIMIT = 2
+
+
+def _skill_display_name(aliases: set[str] | frozenset[str]) -> str:
+    for alias, display in SKILL_DISPLAY_NAMES.items():
+        if alias in aliases:
+            return display
+
+    return sorted(aliases)[0]
+
+
+def _text_contains_skill(text: str, alias: str) -> bool:
+    return bool(
+        re.search(
+            rf"(?<![a-z0-9+#]){re.escape(alias)}(?![a-z0-9+#])",
+            text,
+        )
+    )
+
+
+def get_missing_job_skills(
+    profile_skills,
+    job,
+    limit: int = MISSING_SKILL_LIMIT,
+) -> list[str]:
+    """İlanın istediği ama profilde bulunmayan yetkinlikleri döndür.
+
+    Önce ilanın kendi yetkinlik listesi, ardından ilan metninde geçen
+    bilinen teknoloji grupları kullanılır. Aynı grubun farklı yazımları
+    ve birbirinin başlığı niteliğindeki gruplar (React / React Native)
+    tek kez listelenir.
+    """
+    profile_aliases: set[str] = set()
+
+    for skill in get_list(profile_skills):
+        profile_aliases.update(get_skill_aliases(skill))
+
+    job_text = normalize(
+        " ".join([
+            job.title or "",
+            job.description or "",
+            " ".join(get_list(job.skills)),
+        ])
+    )
+
+    if not job_text:
+        return []
+
+    candidates: list[tuple[str, frozenset[str]]] = []
+    seen_groups: set[frozenset[str]] = set()
+
+    for skill in get_list(job.skills):
+        aliases = frozenset(get_skill_aliases(skill))
+
+        if aliases in seen_groups:
+            continue
+
+        seen_groups.add(aliases)
+        candidates.append((skill, aliases))
+
+    for group in SKILL_ALIAS_GROUPS:
+        aliases = frozenset(group)
+
+        if aliases in seen_groups:
+            continue
+
+        if not any(
+            alias in job_text and _text_contains_skill(job_text, alias)
+            for alias in aliases
+        ):
+            continue
+
+        seen_groups.add(aliases)
+        candidates.append((_skill_display_name(aliases), aliases))
+
+    missing: list[str] = []
+    selected_aliases: set[str] = set()
+
+    for display, aliases in candidates:
+        if aliases & profile_aliases:
+            continue
+
+        # React ile React Native gibi iç içe grupları yalnızca bir kez göster.
+        if any(
+            selected == alias or selected.startswith(f"{alias} ")
+            for selected in selected_aliases
+            for alias in aliases
+        ):
+            continue
+
+        missing.append(display)
+        selected_aliases.update(aliases)
+
+        if len(missing) >= limit:
+            break
+
+    return missing
+
+
+def build_match_suggestions(missing_skills) -> list[str]:
+    return [
+        f"İlanda {skill} isteniyor; profiline ekleyebilirsin."
+        for skill in get_list(missing_skills)[:SUGGESTION_LIMIT]
+    ]
 
 
 def calculate_skill_match(profile_skills, job) -> tuple[int | None, list, list]:
@@ -280,9 +415,11 @@ def calculate_work_mode_match(
 
 
 def calculate_job_match(profile, job) -> dict:
-    skill_score, matched_skills, missing_skills = (
+    skill_score, matched_skills, _profile_only_skills = (
         calculate_skill_match(profile.skills, job)
     )
+
+    missing_skills = get_missing_job_skills(profile.skills, job)
 
     title_score = calculate_title_match(
         profile.target_job_titles,
@@ -354,5 +491,6 @@ def calculate_job_match(profile, job) -> dict:
         "match_score": match_score,
         "matched_skills": matched_skills,
         "missing_skills": missing_skills,
+        "suggestions": build_match_suggestions(missing_skills),
         "match_reasons": reasons,
     }

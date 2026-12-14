@@ -185,6 +185,135 @@ def test_skill_aliases_expand_matching():
     }
 
 
+def test_missing_skills_describe_job_requirements_with_suggestions():
+    from types import SimpleNamespace
+
+    from app.services.job_matcher import calculate_job_match
+
+    profile = SimpleNamespace(
+        skills=["C#", ".NET"],
+        target_job_titles=[],
+        experience_level=None,
+        preferred_locations=[],
+        work_modes=[],
+        open_to_relocation=False,
+    )
+    job = SimpleNamespace(
+        title="Backend Developer",
+        description="C# .NET Docker Kubernetes AWS Terraform",
+        skills=["C#", ".NET", "Docker", "Kubernetes", "AWS"],
+        experience_level=None,
+        location=None,
+        country=None,
+        work_mode=None,
+    )
+
+    result = calculate_job_match(profile, job)
+
+    assert result["missing_skills"] == ["Docker", "Kubernetes", "AWS"]
+    assert result["suggestions"] == [
+        "İlanda Docker isteniyor; profiline ekleyebilirsin.",
+        "İlanda Kubernetes isteniyor; profiline ekleyebilirsin.",
+    ]
+
+
+def test_missing_skills_use_alias_groups_when_job_has_no_skill_list():
+    from types import SimpleNamespace
+
+    from app.services.job_matcher import calculate_job_match
+
+    profile = SimpleNamespace(
+        skills=["Python"],
+        target_job_titles=[],
+        experience_level=None,
+        preferred_locations=[],
+        work_modes=[],
+        open_to_relocation=False,
+    )
+    job = SimpleNamespace(
+        title="Platform Engineer",
+        description="We run k8s clusters and build tailwindcss designs.",
+        skills=[],
+        experience_level=None,
+        location=None,
+        country=None,
+        work_mode=None,
+    )
+
+    result = calculate_job_match(profile, job)
+
+    assert set(result["missing_skills"]) == {"Kubernetes", "Tailwind CSS"}
+    assert len(result["suggestions"]) == 2
+
+
+def test_no_missing_skills_when_profile_covers_job():
+    from types import SimpleNamespace
+
+    from app.services.job_matcher import calculate_job_match
+
+    profile = SimpleNamespace(
+        skills=["C#", "Docker", "Kubernetes"],
+        target_job_titles=["Backend Developer"],
+        experience_level=None,
+        preferred_locations=[],
+        work_modes=[],
+        open_to_relocation=False,
+    )
+    job = SimpleNamespace(
+        title="Backend Developer",
+        description="C# Docker Kubernetes",
+        skills=["C#", "Docker", "Kubernetes"],
+        experience_level=None,
+        location=None,
+        country=None,
+        work_mode=None,
+    )
+
+    result = calculate_job_match(profile, job)
+
+    assert result["missing_skills"] == []
+    assert result["suggestions"] == []
+    assert set(result["matched_skills"]) == {"C#", "Docker", "Kubernetes"}
+
+
+def test_matches_include_missing_skills_and_suggestions(
+    client, db_session, user, auth_headers
+):
+    jobs_route._MATCH_CACHE.clear()
+    db_session.add(
+        UserProfile(
+            user_id=user.id,
+            skills=["C#", ".NET"],
+            target_job_titles=["Backend Developer"],
+        )
+    )
+    job = _job(
+        "action-1",
+        "Backend Developer",
+        "C# .NET Docker Kubernetes role",
+        datetime(2026, 12, 1, tzinfo=timezone.utc),
+    )
+    job.skills = ["C#", ".NET", "Docker", "Kubernetes"]
+    db_session.add(job)
+    db_session.commit()
+
+    response = client.get("/api/jobs/matches", headers=auth_headers)
+
+    assert response.status_code == 200
+    items = response.json()["items"]
+    assert len(items) == 1
+    item = items[0]
+    assert item["missing_skills"] == ["Docker", "Kubernetes"]
+    assert item["suggestions"] == [
+        "İlanda Docker isteniyor; profiline ekleyebilirsin.",
+        "İlanda Kubernetes isteniyor; profiline ekleyebilirsin.",
+    ]
+    # Mevcut alanlar korunur.
+    assert item["match_score"] >= 0
+    assert item["matched_skills"] == ["C#", ".NET"]
+    assert item["match_reasons"]
+
+
 def test_similar_jobs_are_cached(client, db_session, auth_headers):
     jobs_route._SIMILAR_CACHE.clear()
     base = _job(

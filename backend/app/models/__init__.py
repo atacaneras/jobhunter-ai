@@ -1,5 +1,6 @@
 from app.models.base import Base
 from app.models.user import User
+from app.models.auth_token import AuthToken
 from app.models.profile import UserProfile
 from app.models.resume import Resume
 from app.models.career import WorkExperience, Education, Certification
@@ -11,6 +12,7 @@ from app.models.application import Application, ApplicationEvent
 __all__ = [
     "Base",
     "User",
+    "AuthToken",
     "UserProfile",
     "Resume",
     "WorkExperience",

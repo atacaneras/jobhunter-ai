@@ -7,7 +7,17 @@ import type { ProfileForm } from "../types";
 import TagField from "./TagField";
 import ChoiceGroup from "./ChoiceGroup";
 import ResumeManager from "./ResumeManager";
+import CvImport from "./CvImport";
 import CareerHistory from "./CareerHistory";
+import {
+  clearSession,
+  getSecurityMe,
+  logoutAll,
+  resendVerification,
+  verifyEmail,
+} from "../securityApi";
+import type { SecurityUser } from "../securityApi";
+import "./Security.css";
 
 export default function ProfileTab() {
   const [profileForm, setProfileForm] = useState<ProfileForm>(emptyProfile);
@@ -137,6 +147,13 @@ export default function ProfileTab() {
           setProfileForm(profileToForm(profile))
         }
         onCareerChanged={() => setCareerRefreshKey((key) => key + 1)}
+      />
+
+      <CvImport
+        onImported={async () => {
+          const profile = await getProfile();
+          setProfileForm(profileToForm(profile));
+        }}
       />
 
               {profileLoading ? (
@@ -341,6 +358,217 @@ export default function ProfileTab() {
                   </div>
                 </form>
               )}
+
+      <SecurityCard />
     </>
+  );
+}
+
+function SecurityCard() {
+  const [securityUser, setSecurityUser] = useState<SecurityUser | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [sending, setSending] = useState(false);
+  const [verifying, setVerifying] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const [devToken, setDevToken] = useState("");
+  const [verifyToken, setVerifyToken] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadSecurityUser() {
+      try {
+        const currentUser = await getSecurityMe();
+        if (!cancelled) setSecurityUser(currentUser);
+      } catch (err) {
+        if (!cancelled) {
+          setError(
+            err instanceof Error
+              ? err.message
+              : "Güvenlik bilgileri yüklenemedi."
+          );
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+
+    void loadSecurityUser();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  async function handleResend() {
+    setError("");
+    setMessage("");
+    setDevToken("");
+    setSending(true);
+
+    try {
+      const response = await resendVerification();
+      setMessage(response.message);
+
+      if (response.dev_token) {
+        setDevToken(response.dev_token);
+        setVerifyToken(response.dev_token);
+      }
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Doğrulama gönderilemedi."
+      );
+    } finally {
+      setSending(false);
+    }
+  }
+
+  async function handleVerify() {
+    if (!verifyToken.trim()) {
+      setError("Doğrulama kodunu gir.");
+      return;
+    }
+
+    setError("");
+    setMessage("");
+    setVerifying(true);
+
+    try {
+      const response = await verifyEmail(verifyToken.trim());
+      setMessage(response.message);
+      setDevToken("");
+      setVerifyToken("");
+      setSecurityUser((previous) =>
+        previous ? { ...previous, email_verified: true } : previous
+      );
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "E-posta doğrulanamadı."
+      );
+    } finally {
+      setVerifying(false);
+    }
+  }
+
+  async function handleLogoutAll() {
+    if (
+      !window.confirm(
+        "Tüm cihazlardaki oturumlar kapatılacak. Devam etmek istiyor musun?"
+      )
+    ) {
+      return;
+    }
+
+    setError("");
+    setMessage("");
+    setSigningOut(true);
+
+    try {
+      await logoutAll();
+      clearSession();
+      window.location.reload();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Çıkış yapılamadı.");
+      setSigningOut(false);
+    }
+  }
+
+  const verified = securityUser?.email_verified === true;
+
+  return (
+    <section className="security-card">
+      <div className="security-card-head">
+        <div>
+          <span className="security-eyebrow">HESAP GÜVENLİĞİ</span>
+          <h2>Güvenlik</h2>
+          <p>E-posta doğrulamasını yönet ve tüm oturumları kapat.</p>
+        </div>
+        {securityUser && (
+          <span
+            className={
+              verified
+                ? "security-badge verified"
+                : "security-badge pending"
+            }
+          >
+            {verified ? "Doğrulanmış" : "Doğrulanmadı"}
+          </span>
+        )}
+      </div>
+
+      {loading && <p className="security-muted">Yükleniyor...</p>}
+
+      {!loading && securityUser && (
+        <div className="security-row">
+          <div className="security-identity">
+            <span className="security-label">E-posta adresi</span>
+            <strong>{securityUser.email}</strong>
+          </div>
+
+          {!verified && (
+            <div className="security-actions">
+              <button
+                className="security-button"
+                type="button"
+                onClick={handleResend}
+                disabled={sending}
+              >
+                {sending ? "Gönderiliyor..." : "Doğrulama gönder"}
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {!verified && !loading && (
+        <div className="security-verify">
+          <label htmlFor="verify-token">Doğrulama kodu</label>
+          <div className="security-token-row">
+            <input
+              id="verify-token"
+              value={verifyToken}
+              onChange={(e) => setVerifyToken(e.target.value)}
+              placeholder="E-postandaki kodu yapıştır"
+              autoComplete="one-time-code"
+            />
+            <button
+              className="security-button"
+              type="button"
+              onClick={handleVerify}
+              disabled={verifying}
+            >
+              {verifying ? "Doğrulanıyor..." : "Doğrula"}
+            </button>
+          </div>
+          {devToken && (
+            <p className="security-muted">
+              Geliştirme modu: doğrulama kodu otomatik dolduruldu.
+            </p>
+          )}
+        </div>
+      )}
+
+      {message && <div className="message success">{message}</div>}
+      {error && <div className="message error">{error}</div>}
+
+      <div className="security-danger">
+        <div>
+          <strong>Tüm cihazlardan çıkış yap</strong>
+          <p>
+            Aktif tüm oturumlar kapatılır ve yeniden giriş yapman gerekir.
+          </p>
+        </div>
+        <button
+          className="security-button danger"
+          type="button"
+          onClick={handleLogoutAll}
+          disabled={signingOut}
+        >
+          {signingOut ? "Çıkış yapılıyor..." : "Tüm cihazlardan çıkış yap"}
+        </button>
+      </div>
+    </section>
   );
 }

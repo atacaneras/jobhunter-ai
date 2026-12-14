@@ -17,7 +17,12 @@ def verify_password(password: str, hashed_password: str) -> bool:
     return password_hash.verify(password, hashed_password)
 
 
-def create_token(subject: str, token_type: str, expires_delta: timedelta) -> str:
+def create_token(
+    subject: str,
+    token_type: str,
+    expires_delta: timedelta,
+    token_version: int = 0,
+) -> str:
     now = datetime.now(timezone.utc)
 
     payload = {
@@ -26,6 +31,7 @@ def create_token(subject: str, token_type: str, expires_delta: timedelta) -> str
         "iat": now,
         "exp": now + expires_delta,
         "jti": str(uuid4()),
+        "ver": token_version,
     }
 
     return jwt.encode(
@@ -35,23 +41,25 @@ def create_token(subject: str, token_type: str, expires_delta: timedelta) -> str
     )
 
 
-def create_access_token(user_id: str) -> str:
+def create_access_token(user_id: str, token_version: int = 0) -> str:
     return create_token(
         subject=user_id,
         token_type="access",
         expires_delta=timedelta(
             minutes=settings.access_token_expire_minutes
         ),
+        token_version=token_version,
     )
 
 
-def create_refresh_token(user_id: str) -> str:
+def create_refresh_token(user_id: str, token_version: int = 0) -> str:
     return create_token(
         subject=user_id,
         token_type="refresh",
         expires_delta=timedelta(
             days=settings.refresh_token_expire_days
         ),
+        token_version=token_version,
     )
 
 

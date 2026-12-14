@@ -24,6 +24,18 @@ class ProfileUpdate(BaseModel):
     open_to_relocation: bool | None = None
 
 
+class ProfileImportRequest(BaseModel):
+    resume_id: UUID | None = None
+    text: str | None = Field(default=None, max_length=200_000)
+    overwrite: bool = False
+
+
+class ProfileImportResponse(BaseModel):
+    applied: dict[str, list[str]]
+    skipped_fields: list[str]
+    profile_completeness: int
+
+
 class ProfileResponse(BaseModel):
     id: UUID
     user_id: UUID

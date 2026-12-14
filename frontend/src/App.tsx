@@ -1,15 +1,27 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { getMe, logout } from "./api";
 import type { User } from "./api";
 import AuthScreen from "./components/AuthScreen";
-import ProfileTab from "./components/ProfileTab";
-import JobsTab from "./components/JobsTab";
-import ApplicationsTab from "./components/ApplicationsTab";
-import AdminPanel from "./components/AdminPanel";
 import "./style.css";
 import "./responsive.css";
 
+const ProfileTab = lazy(() => import("./components/ProfileTab"));
+const JobsTab = lazy(() => import("./components/JobsTab"));
+const ApplicationsTab = lazy(() => import("./components/ApplicationsTab"));
+const AdminPanel = lazy(() => import("./components/AdminPanel"));
+
 type Tab = "profile" | "jobs" | "applications" | "admin";
+
+function TabLoading() {
+  return (
+    <section className="jobs-section" aria-busy="true" aria-label="Yükleniyor">
+      <div className="jobs-list">
+        <div className="skeleton-card" />
+        <div className="skeleton-card" />
+      </div>
+    </section>
+  );
+}
 
 function App() {
   const [user, setUser] = useState<User | null>(null);
@@ -128,10 +140,12 @@ function App() {
           )}
         </nav>
 
-        {activeTab === "profile" && <ProfileTab />}
-        {activeTab === "jobs" && <JobsTab />}
-        {activeTab === "applications" && <ApplicationsTab />}
-        {activeTab === "admin" && user.is_admin && <AdminPanel />}
+        <Suspense fallback={<TabLoading />}>
+          {activeTab === "profile" && <ProfileTab />}
+          {activeTab === "jobs" && <JobsTab />}
+          {activeTab === "applications" && <ApplicationsTab />}
+          {activeTab === "admin" && user.is_admin && <AdminPanel />}
+        </Suspense>
       </div>
     </main>
   );

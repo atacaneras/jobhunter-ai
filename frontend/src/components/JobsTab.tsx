@@ -13,6 +13,9 @@ import type {
   JobMatch,
   JobSearchParams,
 } from "../api";
+import "./JobsPerf.css";
+
+const JOB_RENDER_BATCH = 20;
 
 const applicationStatusLabels: Record<ApplicationStatus, string> = {
   saved: "Kaydedildi",
@@ -67,6 +70,34 @@ export function CompanyAvatar({ company, large = false }: { company: string; lar
     >
       {name.charAt(0).toUpperCase()}
     </span>
+  );
+}
+
+function MatchActionItems({ job }: { job: JobMatch }) {
+  if (job.missing_skills.length === 0) {
+    return (
+      <p className="match-positive">
+        Eksik beceri görünmüyor; profilin bu ilanla uyumlu. Başvuruya hazırsın.
+      </p>
+    );
+  }
+
+  return (
+    <>
+      <div className="job-skills missing-skills">
+        <strong>Eksik beceriler:</strong>
+        {job.missing_skills.map((skill, index) => (
+          <span key={`x-${index}`}>{skill}</span>
+        ))}
+      </div>
+      {job.suggestions?.length > 0 && (
+        <ul className="match-suggestions">
+          {job.suggestions.map((suggestion, index) => (
+            <li key={`s-${index}`}>{suggestion}</li>
+          ))}
+        </ul>
+      )}
+    </>
   );
 }
 
@@ -180,6 +211,8 @@ export default function JobsTab() {
   const [copiedJobId, setCopiedJobId] = useState<string | null>(null);
   const [minScore, setMinScore] = useState(0);
   const [hideTracked, setHideTracked] = useState(false);
+  const [visibleMatches, setVisibleMatches] = useState(JOB_RENDER_BATCH);
+  const [visibleJobs, setVisibleJobs] = useState(JOB_RENDER_BATCH);
 
   const [jobFilters, setJobFilters] = useState<JobSearchParams>({
     search: "",
@@ -260,6 +293,7 @@ export default function JobsTab() {
       setJobsTotal(result.total);
       setJobsPage(result.page);
       setJobsTotalPages(result.total_pages);
+      setVisibleJobs(JOB_RENDER_BATCH);
     } catch (err) {
       setJobsError(err instanceof Error ? err.message : "İlanlar yüklenemedi.");
     } finally {
@@ -278,6 +312,7 @@ export default function JobsTab() {
       setMatchesTotal(result.total);
       setMatchesPage(result.page);
       setMatchesTotalPages(result.total_pages);
+      setVisibleMatches(JOB_RENDER_BATCH);
     } catch (err) {
       setMatchesError(err instanceof Error ? err.message : "Eşleşen ilanlar yüklenemedi.");
     } finally {
@@ -365,12 +400,9 @@ export default function JobsTab() {
                   {job.matched_skills.map((skill, index) => <span key={`m-${index}`}>{skill}</span>)}
                 </div>
               )}
-              {job.missing_skills.length > 0 && (
-                <div className="job-skills missing-skills">
-                  <strong>Eksik yetkinlikler:</strong>
-                  {job.missing_skills.map((skill, index) => <span key={`x-${index}`}>{skill}</span>)}
-                </div>
-              )}
+              <div className="match-action-items">
+                <MatchActionItems job={job} />
+              </div>
             </>
           )}
 
@@ -477,7 +509,7 @@ export default function JobsTab() {
             </div>
           ) : (
             <div className="jobs-list">
-              {matchedJobs.map((job) => (
+              {matchedJobs.slice(0, visibleMatches).map((job) => (
                 <article className="job-card match-job-card" key={job.id}>
                   <div className="job-card-header">
                     <div className="job-title-block">
@@ -511,6 +543,9 @@ export default function JobsTab() {
                       {job.matched_skills.map((skill, index) => <span key={`${job.id}-matched-${index}`}>{skill}</span>)}
                     </div>
                   )}
+                  <div className="match-action-items">
+                    <MatchActionItems job={job} />
+                  </div>
                   {stripHtml(job.description) && <p className="job-description">{stripHtml(job.description).slice(0, 650)}{stripHtml(job.description).length > 650 ? "..." : ""}</p>}
                   <div className="job-card-footer">
                     <button type="button" className="job-detail-button" onClick={() => setSelectedJob(job)}>Detay</button>
@@ -522,6 +557,13 @@ export default function JobsTab() {
                   <div className="job-actions-row">{renderApplicationActions(job)}</div>
                 </article>
               ))}
+            </div>
+          )}
+          {!matchesLoading && matchedJobs.length > visibleMatches && (
+            <div className="jobs-load-more">
+              <button type="button" onClick={() => setVisibleMatches((count) => count + JOB_RENDER_BATCH)}>
+                Daha fazla göster
+              </button>
             </div>
           )}
           {!matchesLoading && matchesTotalPages > 1 && (
@@ -595,7 +637,7 @@ export default function JobsTab() {
             </div>
           ) : (
             <div className="jobs-list">
-              {jobs.map((job) => (
+              {jobs.slice(0, visibleJobs).map((job) => (
                 <article className="job-card" key={job.id}>
                   <div className="job-card-header">
                     <div className="job-title-block">
@@ -634,6 +676,13 @@ export default function JobsTab() {
                   <div className="job-actions-row">{renderApplicationActions(job)}</div>
                 </article>
               ))}
+            </div>
+          )}
+          {!jobsLoading && jobs.length > visibleJobs && (
+            <div className="jobs-load-more">
+              <button type="button" onClick={() => setVisibleJobs((count) => count + JOB_RENDER_BATCH)}>
+                Daha fazla göster
+              </button>
             </div>
           )}
           {!jobsLoading && jobsTotalPages > 1 && (

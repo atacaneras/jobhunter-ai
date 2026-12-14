@@ -18,6 +18,15 @@ class Settings(BaseSettings):
 
     upload_dir: str = "/app/uploads"
 
+    smtp_host: str | None = None
+    smtp_port: int = 587
+    smtp_username: str | None = None
+    smtp_password: str | None = None
+    smtp_from: str | None = None
+    smtp_use_tls: bool = True
+
+    frontend_base_url: str = "http://localhost:5173"
+
     ai_provider: str = "gemini"
     gemini_api_key: str | None = None
     gemini_model: str = "gemini-3.5-flash-lite"

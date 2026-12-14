@@ -665,3 +665,25 @@ button {
 .brand-panel .eyebrow { color: #e8b64c; }
 .brand-panel .feature-list { color: #dbe2f1; }
 .brand-panel .feature-list span { color: #e8b64c; }
+
+/* --- CV analiz alt bilgisi: dugmeler sagda tek grup, ayni yukseklikte --- */
+.analysis-footer {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.analysis-footer .save-profile-button:first-of-type {
+  margin-left: auto;
+}
+
+.analysis-footer .save-profile-button {
+  min-height: 44px;
+  white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+  .analysis-footer .save-profile-button:first-of-type {
+    margin-left: 0;
+  }
+}

@@ -2372,14 +2372,14 @@ body {
 }
 .dashboard {
   min-height: 100vh;
-  max-width: 1280px;
+  max-width: none;
   background: transparent;
 }
 .topbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 20px max(6%, calc((100% - 1100px) / 2));
+  padding: 20px max(16px, calc((100% - 1160px) / 2));
   position: sticky;
   top: 0;
   z-index: 80;
@@ -2702,7 +2702,7 @@ input[type="range"], input[type="checkbox"] {
 .csv-export-button { background:#fff; border:1px solid #d8dee8; color:var(--jh-navy); border-radius:10px; min-height:40px; padding:0 16px; font-weight:600; font-size:14px; }
 .csv-export-button:hover { border-color:var(--jh-navy); }
 
-/* Admin günlük ilan grafiði */
+/* Admin gï¿½nlï¿½k ilan grafiï¿½i */
 .admin-chart-card { background:#fff; border:1px solid #e3e0d8; border-radius:14px; padding:20px 22px; margin-bottom:20px; box-shadow:0 1px 2px rgba(20,33,61,.04),0 10px 24px rgba(20,33,61,.05); }
 .admin-chart-head { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:14px; }
 .admin-chart-head h2 { margin:0; font-size:16px; color:var(--jh-navy); }
@@ -2713,7 +2713,7 @@ input[type="range"], input[type="checkbox"] {
 .chart-bar { width:100%; max-width:44px; background:#0f766e; border-radius:6px 6px 0 0; min-height:5px; }
 .chart-label { font-size:11px; color:#6f6a61; white-space:nowrap; }
 
-/* Kopyala düðmesi: sað küme içinde sade metin düðmesi */
+/* Kopyala dï¿½ï¿½mesi: saï¿½ kï¿½me iï¿½inde sade metin dï¿½ï¿½mesi */
 .job-card-footer-right { display:inline-flex; align-items:center; gap:12px; margin-left:auto; }
 .job-modal-footer-actions { display:inline-flex; align-items:center; gap:10px; }
 .job-copy-button { background:transparent; border:none; color:#52617a; font-weight:600; padding:6px 8px; min-height:36px; }
@@ -2723,7 +2723,7 @@ input[type="range"], input[type="checkbox"] {
   .job-card-footer, .job-modal-footer { flex-direction:row; flex-wrap:wrap; }
 }
 
-/* Kart ve detay düðmeleri: tek sýra, ayný yükseklik, hizalý */
+/* Kart ve detay dï¿½ï¿½meleri: tek sï¿½ra, aynï¿½ yï¿½kseklik, hizalï¿½ */
 .job-card-footer { align-items:center; gap:10px; }
 .job-card-footer .job-detail-button { display:inline-flex; align-items:center; height:38px; padding:0 16px; font-size:14px; }
 .job-card-footer .job-apply-link,
@@ -2758,7 +2758,7 @@ input[type="range"], input[type="checkbox"] {
 }
 .job-card-footer .job-apply-link, .job-modal-footer .job-apply-link { margin-top:0; }
 
-/* Responsive taþma düzeltmeleri */
+/* Responsive taï¿½ma dï¿½zeltmeleri */
 .jobs-filters { grid-template-columns: 2fr 1.2fr 1fr 1fr 1fr auto; }
 .jobs-filters > * { min-width: 0; }
 input, select, textarea { min-width: 0; max-width: 100%; }

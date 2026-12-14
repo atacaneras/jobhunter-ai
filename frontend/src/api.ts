@@ -445,6 +445,7 @@ export interface JobSearchParams {
   location?: string;
   work_mode?: string;
   employment_type?: string;
+  source?: string;
   page?: number;
   page_size?: number;
 }
@@ -469,6 +470,14 @@ export async function getJobs(params: JobSearchParams = {}) {
 
 export async function getJob(id: string) {
   return request<Job>(`/jobs/${id}`, {}, true);
+}
+
+export async function getSimilarJobs(jobId: string, limit = 4) {
+  return request<Job[]>(
+    `/jobs/${jobId}/similar?limit=${limit}`,
+    {},
+    true
+  );
 }
 
 export async function getJobMatches(

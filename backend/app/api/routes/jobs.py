@@ -142,6 +142,7 @@ def list_jobs(
     location: str | None = Query(default=None, max_length=250),
     work_mode: str | None = Query(default=None, max_length=100),
     employment_type: str | None = Query(default=None, max_length=100),
+    source: str | None = Query(default=None, max_length=100),
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=20, ge=1, le=100),
     db: Session = Depends(get_db),
@@ -158,6 +159,8 @@ def list_jobs(
         query = query.filter(Job.work_mode.ilike(work_mode.strip()))
     if employment_type:
         query = query.filter(Job.employment_type.ilike(employment_type.strip()))
+    if source:
+        query = query.filter(Job.source == source.strip())
 
     total = query.with_entities(func.count(Job.id)).scalar() or 0
     total_pages = (total + page_size - 1) // page_size
@@ -236,6 +239,40 @@ def get_collection_task_status(
     elif task.failed():
         response["error"] = str(task.result)
     return response
+
+
+@router.get("/{job_id}/similar", response_model=list[JobResponse])
+def get_similar_jobs(
+    job_id: UUID,
+    limit: int = Query(default=4, ge=1, le=10),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    job = db.query(Job).filter(Job.id == job_id, Job.is_active.is_(True)).first()
+    if job is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Job not found.")
+
+    base_skills = {normalize(skill) for skill in get_list(job.skills)}
+    base_title_words = set(normalize(job.title).split())
+
+    candidates = (
+        db.query(Job)
+        .filter(Job.is_active.is_(True), Job.id != job.id)
+        .all()
+    )
+
+    scored = []
+    for candidate in candidates:
+        candidate_skills = {normalize(skill) for skill in get_list(candidate.skills)}
+        shared_skills = len(base_skills & candidate_skills)
+        title_overlap = len(base_title_words & set(normalize(candidate.title).split()))
+        score = shared_skills * 2 + title_overlap
+        if score > 0:
+            scored.append((score, get_job_recency(candidate), candidate))
+
+    scored.sort(key=lambda item: (item[0], item[1]), reverse=True)
+
+    return [candidate for _, _, candidate in scored[:limit]]
 
 
 @router.get("/{job_id}", response_model=JobResponse)

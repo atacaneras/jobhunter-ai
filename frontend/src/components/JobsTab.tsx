@@ -3,6 +3,7 @@ import {
   getApplications,
   getJobMatches,
   getJobs,
+  getSimilarJobs,
   saveApplication,
 } from "../api";
 import type {
@@ -174,6 +175,8 @@ export default function JobsTab() {
   const [savingApplicationJobId, setSavingApplicationJobId] = useState<string | null>(null);
   const [applicationMessage, setApplicationMessage] = useState("");
   const [selectedJob, setSelectedJob] = useState<DetailJob | null>(null);
+  const [similarJobs, setSimilarJobs] = useState<Job[]>([]);
+  const [similarLoading, setSimilarLoading] = useState(false);
   const [minScore, setMinScore] = useState(0);
   const [hideTracked, setHideTracked] = useState(false);
 
@@ -182,6 +185,7 @@ export default function JobsTab() {
     location: "",
     work_mode: "",
     employment_type: "",
+    source: "",
     page: 1,
     page_size: 10,
   });
@@ -273,6 +277,31 @@ export default function JobsTab() {
     void loadApplications();
   }, []);
 
+  useEffect(() => {
+    if (!selectedJob) {
+      setSimilarJobs([]);
+      return;
+    }
+    let cancelled = false;
+    setSimilarLoading(true);
+    getSimilarJobs(selectedJob.id)
+      .then((jobs) => {
+        if (!cancelled) {
+          setSimilarJobs(jobs);
+          setSimilarLoading(false);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setSimilarJobs([]);
+          setSimilarLoading(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedJob]);
+
   function renderDetailModal() {
     if (!selectedJob) return null;
     const job = selectedJob;
@@ -349,6 +378,33 @@ export default function JobsTab() {
               {job.skills.map((skill, index) => <span key={`s-${index}`}>{skill}</span>)}
             </div>
           )}
+
+          <div className="similar-jobs">
+            <h3>Benzer İlanlar</h3>
+            {similarLoading ? (
+              <p className="similar-loading">Yükleniyor...</p>
+            ) : similarJobs.length > 0 ? (
+              <ul>
+                {similarJobs.map((similar) => (
+                  <li key={similar.id}>
+                    <button
+                      type="button"
+                      className="similar-item"
+                      onClick={() => setSelectedJob(similar)}
+                    >
+                      <span className="similar-title">{similar.title}</span>
+                      <span className="similar-meta">
+                        {similar.company} · {similar.source}
+                        {similar.location ? ` · ${similar.location}` : ""}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="similar-empty">Benzer ilan bulunamadı.</p>
+            )}
+          </div>
 
           <div className="job-modal-footer">
             <a href={job.application_url} target="_blank" rel="noopener noreferrer" className="job-apply-link">İlana git →</a>
@@ -492,6 +548,18 @@ export default function JobsTab() {
               <option value="part-time">Yarı zamanlı</option>
               <option value="contract">Sözleşmeli</option>
               <option value="internship">Staj</option>
+            </select>
+
+            <select
+              value={jobFilters.source || ""}
+              onChange={(e) =>
+                setJobFilters((prev) => ({ ...prev, source: e.target.value }))
+              }
+            >
+              <option value="">Tüm kaynaklar</option>
+              <option value="arbeitnow">Arbeitnow</option>
+              <option value="remoteok">RemoteOK</option>
+              <option value="himalayas">Himalayas</option>
             </select>
             <button type="button" onClick={() => void loadJobs(1)} disabled={jobsLoading}>{jobsLoading ? "Yükleniyor..." : "İlanları ara"}</button>
           </div>

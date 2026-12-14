@@ -3226,7 +3226,7 @@ body {
 .page-numbers .page-number.active { background:var(--jh-navy); border-color:var(--jh-navy); color:#fff; }
 .page-ellipsis { color:var(--jh-muted); padding:0 2px; }
 
-/* Eriþilebilirlik: kontrast + baþlýk seviyeleri */
+/* Eriï¿½ilebilirlik: kontrast + baï¿½lï¿½k seviyeleri */
 .job-card-header h2 { margin:0; font-size:17px; line-height:1.35; color:#14213d; font-weight:700; }
 .application-card-header h2 { margin:0 0 4px; font-size:17px; color:#14213d; }
 .admin-history h2 { font-size:15px; margin:0 0 10px; color:#14213d; }
@@ -3234,7 +3234,7 @@ body {
 .dashboard-heading > span { color:#3d4756 !important; }
 .job-skills span { color:#33415e; background:#eef1f6; }
 
-/* Mobil alt bar: küçük ekranda ikon üstte, yazý altta */
+/* Mobil alt bar: kï¿½ï¿½ï¿½k ekranda ikon ï¿½stte, yazï¿½ altta */
 @media (max-width: 640px) {
   .dashboard-nav {
     padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
@@ -3262,3 +3262,111 @@ body {
     font-size: 10px;
   }
 }
+
+/* ===== UI tur 10: benzer ilanlar, profil tamamlama, koyu tema ===== */
+input[type="range"],
+input[type="checkbox"] {
+  accent-color: #0f766e;
+}
+
+/* Profil tamamlama */
+.completeness-card {
+  margin-bottom: 20px;
+  padding: 20px 24px;
+}
+
+.completeness-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.completeness-head h2 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.completeness-head span {
+  font-weight: 800;
+  color: #0f766e;
+  font-size: 17px;
+}
+
+.completeness-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: #ece9e0;
+  overflow: hidden;
+}
+
+.completeness-bar > div {
+  height: 100%;
+  background: #0f766e;
+  border-radius: 999px;
+  transition: width 0.35s ease;
+}
+
+.completeness-card p {
+  margin: 10px 0 0;
+  color: #6f6a61;
+  font-size: 14px;
+}
+
+/* Benzer ilanlar */
+.similar-jobs {
+  margin-top: 22px;
+  border-top: 1px solid #eeece6;
+  padding-top: 16px;
+}
+
+.similar-jobs h3 {
+  margin: 0 0 10px;
+  font-size: 15px;
+  color: #14213d;
+}
+
+.similar-jobs ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.similar-item {
+  width: 100%;
+  text-align: left;
+  background: #faf9f6;
+  border: 1px solid #e7e2d6;
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  cursor: pointer;
+}
+
+.similar-item:hover {
+  border-color: #0f766e;
+}
+
+.similar-title {
+  font-weight: 700;
+  color: #14213d;
+  font-size: 14px;
+}
+
+.similar-meta {
+  font-size: 13px;
+  color: #6f6a61;
+}
+
+.similar-loading,
+.similar-empty {
+  color: #6f6a61;
+  font-size: 14px;
+  margin: 0;
+}
+

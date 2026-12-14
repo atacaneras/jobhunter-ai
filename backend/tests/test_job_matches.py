@@ -79,3 +79,43 @@ def test_old_high_match_job_survives_candidate_limit(
     )
     assert hidden.status_code == 200
     assert hidden.json()["items"] == []
+
+
+def test_source_filter_and_similar_jobs(client, db_session, auth_headers):
+    base = _job(
+        "base-1",
+        "Backend Developer",
+        "C# .NET role",
+        datetime(2026, 12, 1, tzinfo=timezone.utc),
+    )
+    similar = _job(
+        "similar-1",
+        "Backend Engineer",
+        "Python role",
+        datetime(2026, 12, 2, tzinfo=timezone.utc),
+    )
+    similar.skills = ["C#", "Docker"]
+    other_source = _job(
+        "other-1",
+        "Designer",
+        "design role",
+        datetime(2026, 12, 3, tzinfo=timezone.utc),
+    )
+    other_source.source = "other"
+    db_session.add_all([base, similar, other_source])
+    db_session.commit()
+
+    filtered = client.get("/api/jobs?source=test", headers=auth_headers)
+    assert filtered.status_code == 200
+    assert filtered.json()["total"] == 2
+
+    other = client.get("/api/jobs?source=other", headers=auth_headers)
+    assert other.json()["total"] == 1
+
+    similar_response = client.get(
+        f"/api/jobs/{base.id}/similar", headers=auth_headers
+    )
+    assert similar_response.status_code == 200
+    titles = [item["title"] for item in similar_response.json()]
+    assert titles == ["Backend Engineer"]
+

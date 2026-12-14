@@ -72,6 +72,22 @@ export default function ProfileTab() {
     void loadProfile();
   }, []);
 
+  const completenessChecks = [
+    { label: "ad soyad", done: (profileForm.full_name ?? "").trim().length > 0 },
+    { label: "profesyonel başlık", done: (profileForm.headline ?? "").trim().length > 0 },
+    { label: "hakkında yazısı (en az 30 karakter)", done: (profileForm.summary ?? "").trim().length >= 30 },
+    { label: "deneyim seviyesi", done: profileForm.experience_level !== "" },
+    { label: "en az 3 yetenek", done: profileForm.skills.length >= 3 },
+    { label: "hedef pozisyon", done: profileForm.target_job_titles.length >= 1 },
+    { label: "konum tercihi", done: profileForm.preferred_locations.length >= 1 },
+    { label: "çalışma modeli", done: profileForm.work_modes.length >= 1 },
+  ];
+  const completedCount = completenessChecks.filter((check) => check.done).length;
+  const completeness = Math.round((completedCount / completenessChecks.length) * 100);
+  const missingLabels = completenessChecks
+    .filter((check) => !check.done)
+    .map((check) => check.label);
+
   return (
     <>
               <section className="dashboard-heading">
@@ -88,6 +104,30 @@ export default function ProfileTab() {
                   Profil düzenleme
                 </div>
               </section>
+
+              {!profileLoading && (
+              <section className="profile-section completeness-card">
+                <div className="completeness-head">
+                  <h2>Profil tamamlama</h2>
+                  <span>%{completeness}</span>
+                </div>
+                <div
+                  className="completeness-bar"
+                  role="progressbar"
+                  aria-valuenow={completeness}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-label={`Profil tamamlama: %${completeness}`}
+                >
+                  <div style={{ width: `${completeness}%` }} />
+                </div>
+                <p>
+                  {completeness === 100
+                    ? "Profilin tamam. Eşleşmelerin en iyi hâlinde."
+                    : `Eksikler: ${missingLabels.join(", ")}.`}
+                </p>
+              </section>
+              )}
 
               {error && <div className="message error">{error}</div>}
               {success && <div className="message success">{success}</div>}

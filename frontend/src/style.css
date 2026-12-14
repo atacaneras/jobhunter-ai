@@ -2698,3 +2698,6 @@ input[type="range"], input[type="checkbox"] {
   font-size: 14px;
   margin: 0;
 }
+
+.csv-export-button { background:#fff; border:1px solid #d8dee8; color:var(--jh-navy); border-radius:10px; min-height:40px; padding:0 16px; font-weight:600; font-size:14px; }
+.csv-export-button:hover { border-color:var(--jh-navy); }

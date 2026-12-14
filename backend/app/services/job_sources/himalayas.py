@@ -13,6 +13,7 @@ PAGE_SIZE = 20
 class HimalayasSource(JobSource):
     name = "himalayas"
     supports_full_sync = False
+    full_sync_pages = 3
 
     def __init__(self, client: httpx.AsyncClient | None = None):
         self._client = client

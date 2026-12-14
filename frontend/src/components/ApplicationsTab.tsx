@@ -32,6 +32,38 @@ function isClosed(status: ApplicationStatus) {
   return status === "rejected" || status === "withdrawn";
 }
 
+export function applicationsToCsv(applications: Application[]): string {
+  const headers = [
+    "Başlık",
+    "Şirket",
+    "Durum",
+    "Kaynak",
+    "URL",
+    "Kayıt Tarihi",
+    "Başvuru Tarihi",
+    "Takip Tarihi",
+    "Notlar",
+  ];
+  const esc = (value: string) => `"${value.replace(/"/g, '""')}"`;
+  const day = (value: string | null) => (value ? value.slice(0, 10) : "");
+  const rows = applications.map((a) =>
+    [
+      a.job_title,
+      a.company,
+      statusLabels[a.status] ?? a.status,
+      a.source,
+      a.application_url,
+      day(a.created_at),
+      day(a.applied_at),
+      day(a.follow_up_at),
+      a.notes ?? "",
+    ]
+      .map(esc)
+      .join(",")
+  );
+  return [headers.map(esc).join(","), ...rows].join("\n");
+}
+
 export default function ApplicationsTab() {
   const [applications, setApplications] = useState<Application[]>([]);
   const [loading, setLoading] = useState(true);
@@ -131,6 +163,19 @@ export default function ApplicationsTab() {
     }
   }
 
+  function handleExportCsv() {
+    const csv = applicationsToCsv(filtered);
+    const blob = new Blob(["\ufeff" + csv], {
+      type: "text/csv;charset=utf-8",
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "basvurularim.csv";
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
   const dueCount = useMemo(
     () => applications.filter((a) => isDue(a.follow_up_at) && !isClosed(a.status)).length,
     [applications]
@@ -182,6 +227,13 @@ export default function ApplicationsTab() {
             ))}
           </select>
           {dueCount > 0 && <span className="due-badge">{dueCount} takip zamanı geldi</span>}
+          <button
+            type="button"
+            className="csv-export-button"
+            onClick={handleExportCsv}
+          >
+            CSV İndir
+          </button>
         </div>
       )}
 

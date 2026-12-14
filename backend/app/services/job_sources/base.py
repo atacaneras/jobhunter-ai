@@ -18,6 +18,9 @@ class JobSource(ABC):
     # "kaynakta bulunamadı" pasifleştirmesi uygulanmaz.
     supports_full_sync: bool = True
 
+    # Snapshot kaynaklarda gece tam taramasında alınacak sayfa sayısı.
+    full_sync_pages: int = 1
+
     @abstractmethod
     async def search(
         self,

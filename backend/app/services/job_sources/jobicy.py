@@ -26,6 +26,7 @@ def _as_list(value) -> list[str]:
 class JobicySource(JobSource):
     name = "jobicy"
     supports_full_sync = False
+    full_sync_pages = 3
 
     def __init__(self, client: httpx.AsyncClient | None = None):
         self._client = client

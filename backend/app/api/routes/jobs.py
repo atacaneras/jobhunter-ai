@@ -29,6 +29,8 @@ router = APIRouter(prefix="/jobs", tags=["Jobs"])
 MAX_MATCH_CANDIDATES = 400
 MATCH_CACHE_TTL_SECONDS = 120
 _MATCH_CACHE: dict[tuple, tuple[float, list[dict]]] = {}
+SIMILAR_CACHE_TTL_SECONDS = 300
+_SIMILAR_CACHE: dict[tuple, tuple[float, list[Job]]] = {}
 
 
 def get_job_recency(job: Job) -> float:
@@ -97,6 +99,22 @@ def _tracked_job_ids(db: Session, user_id: UUID) -> set[UUID]:
         .all()
     )
     return {job_id for (job_id,) in rows if job_id is not None}
+
+
+def _dedupe_key(job: Job) -> tuple[str, str]:
+    return (normalize(job.company or job.source), normalize(job.title))
+
+
+def _dedupe_items(items: list[dict]) -> list[dict]:
+    seen: set[tuple[str, str]] = set()
+    result = []
+    for item in items:
+        key = _dedupe_key(item["job"])
+        if key in seen:
+            continue
+        seen.add(key)
+        result.append(item)
+    return result
 
 
 def _build_match_items(db: Session, profile: UserProfile, user_id: UUID) -> list[dict]:
@@ -199,6 +217,8 @@ def list_job_matches(
             filtered.append(item)
         matched_jobs = filtered
 
+    matched_jobs = _dedupe_items(matched_jobs)
+
     total = len(matched_jobs)
     total_pages = (total + page_size - 1) // page_size
     start = (page - 1) * page_size
@@ -252,6 +272,12 @@ def get_similar_jobs(
     if job is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Job not found.")
 
+    cache_key = (str(job.id), limit)
+    now = time.monotonic()
+    cached = _SIMILAR_CACHE.get(cache_key)
+    if cached and now - cached[0] < SIMILAR_CACHE_TTL_SECONDS:
+        return cached[1]
+
     base_skills = {normalize(skill) for skill in get_list(job.skills)}
     base_title_words = set(normalize(job.title).split())
 
@@ -272,7 +298,29 @@ def get_similar_jobs(
 
     scored.sort(key=lambda item: (item[0], item[1]), reverse=True)
 
-    return [candidate for _, _, candidate in scored[:limit]]
+    seen_keys: set[tuple[str, str]] = set()
+    result: list[Job] = []
+    for _, _, candidate in scored:
+        key = _dedupe_key(candidate)
+        if key in seen_keys:
+            continue
+        seen_keys.add(key)
+        result.append(candidate)
+        if len(result) >= limit:
+            break
+
+    _SIMILAR_CACHE[cache_key] = (time.monotonic(), result)
+    if len(_SIMILAR_CACHE) > 200:
+        now = time.monotonic()
+        stale = [
+            k
+            for k, v in _SIMILAR_CACHE.items()
+            if now - v[0] >= SIMILAR_CACHE_TTL_SECONDS
+        ]
+        for k in stale:
+            _SIMILAR_CACHE.pop(k, None)
+
+    return result
 
 
 @router.get("/{job_id}", response_model=JobResponse)

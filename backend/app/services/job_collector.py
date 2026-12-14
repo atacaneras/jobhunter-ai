@@ -149,7 +149,9 @@ async def collect_jobs(
                 query="" if source_full_sync else query,
                 location=None if source_full_sync else location,
                 page=1 if source_full_sync else page,
-                max_pages=None if source_full_sync else 1,
+                max_pages=None
+                if source_full_sync
+                else (source.full_sync_pages if full_sync else 1),
             )
 
             if source_full_sync and not jobs.complete:

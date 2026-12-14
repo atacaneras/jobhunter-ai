@@ -119,3 +119,105 @@ def test_source_filter_and_similar_jobs(client, db_session, auth_headers):
     titles = [item["title"] for item in similar_response.json()]
     assert titles == ["Backend Engineer"]
 
+
+def test_matches_dedupe_same_title_company_across_sources(
+    client, db_session, user, auth_headers
+):
+    jobs_route._MATCH_CACHE.clear()
+    db_session.add(
+        UserProfile(
+            user_id=user.id,
+            skills=["C#", ".NET"],
+            target_job_titles=["Backend Developer"],
+        )
+    )
+    first = _job(
+        "dupe-1",
+        "Backend Developer",
+        "C# .NET role",
+        datetime(2026, 12, 1, tzinfo=timezone.utc),
+    )
+    second = _job(
+        "dupe-2",
+        "Backend Developer",
+        "C# .NET role",
+        datetime(2026, 12, 2, tzinfo=timezone.utc),
+    )
+    second.source = "arbeitnow"
+    db_session.add_all([first, second])
+    db_session.commit()
+
+    response = client.get("/api/jobs/matches", headers=auth_headers)
+
+    assert response.status_code == 200
+    assert response.json()["total"] == 1
+
+
+def test_skill_aliases_expand_matching():
+    from types import SimpleNamespace
+
+    from app.services.job_matcher import calculate_job_match
+
+    profile = SimpleNamespace(
+        skills=["Kubernetes", "Tailwind CSS", ".NET"],
+        target_job_titles=[],
+        experience_level=None,
+        preferred_locations=[],
+        work_modes=[],
+        open_to_relocation=False,
+    )
+    job = SimpleNamespace(
+        title="Platform Engineer",
+        description="We use k8s, tailwindcss and dotnet services daily.",
+        skills=[],
+        experience_level=None,
+        location=None,
+        country=None,
+        work_mode=None,
+    )
+
+    result = calculate_job_match(profile, job)
+
+    assert set(result["matched_skills"]) == {
+        "Kubernetes",
+        "Tailwind CSS",
+        ".NET",
+    }
+
+
+def test_similar_jobs_are_cached(client, db_session, auth_headers):
+    jobs_route._SIMILAR_CACHE.clear()
+    base = _job(
+        "cache-base",
+        "Backend Developer",
+        "C# .NET role",
+        datetime(2026, 12, 1, tzinfo=timezone.utc),
+    )
+    similar = _job(
+        "cache-similar",
+        "Backend Engineer",
+        "Python role",
+        datetime(2026, 12, 2, tzinfo=timezone.utc),
+    )
+    similar.skills = ["C#", "Docker"]
+    db_session.add_all([base, similar])
+    db_session.commit()
+
+    first = client.get(f"/api/jobs/{base.id}/similar", headers=auth_headers)
+    assert first.status_code == 200
+    assert len(first.json()) == 1
+
+    late = _job(
+        "cache-late",
+        "Backend Engineer",
+        "C# role",
+        datetime(2026, 12, 3, tzinfo=timezone.utc),
+    )
+    late.skills = ["C#", ".NET"]
+    db_session.add(late)
+    db_session.commit()
+
+    second = client.get(f"/api/jobs/{base.id}/similar", headers=auth_headers)
+    assert second.status_code == 200
+    assert len(second.json()) == 1
+

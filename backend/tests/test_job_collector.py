@@ -196,3 +196,23 @@ def test_collect_jobs_filters_by_source_name(db_session, monkeypatch):
 
     assert calls == ["a"]
     assert result["created"] == 1
+
+
+def test_full_sync_uses_snapshot_page_depth(db_session, monkeypatch):
+    seen_pages = []
+
+    class DepthSource(FakeSource):
+        supports_full_sync = False
+        full_sync_pages = 3
+
+        async def search(self, query="", location=None, page=1, max_pages=None):
+            seen_pages.append(max_pages)
+            return await super().search(query, location, page, max_pages)
+
+    source = DepthSource([build_job_data("deep-1")])
+    monkeypatch.setattr(collector, "get_sources", lambda: [source])
+
+    asyncio.run(collector.collect_jobs(db_session, full_sync=True))
+    asyncio.run(collector.collect_jobs(db_session, full_sync=False))
+
+    assert seen_pages == [3, 1]

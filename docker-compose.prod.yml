@@ -1,0 +1,53 @@
+services:
+  caddy:
+    image: caddy:2-alpine
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - frontend
+      - backend
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.prod
+      args:
+        VITE_SENTRY_DSN: ${VITE_SENTRY_DSN:-}
+    volumes: !override []
+    ports: !override []
+    expose:
+      - "80"
+    restart: unless-stopped
+
+  backend:
+    volumes: !override []
+    ports: !override []
+    restart: unless-stopped
+
+  worker:
+    volumes: !override []
+    restart: unless-stopped
+
+  beat:
+    volumes: !override []
+    restart: unless-stopped
+
+  db:
+    ports: !override []
+    restart: unless-stopped
+
+  redis:
+    ports: !override []
+    restart: unless-stopped
+
+volumes:
+  caddy_data:
+  caddy_config:

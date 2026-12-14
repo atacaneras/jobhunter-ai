@@ -31,6 +31,8 @@ class Settings(BaseSettings):
     gemini_api_key: str | None = None
     gemini_model: str = "gemini-3.5-flash-lite"
 
+    sentry_dsn: str | None = None
+
     model_config = SettingsConfigDict(
         env_file=".env",
         extra="ignore",

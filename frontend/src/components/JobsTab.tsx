@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   getApplications,
   getJobMatches,
@@ -16,6 +16,63 @@ import type {
 import "./JobsPerf.css";
 
 const JOB_RENDER_BATCH = 20;
+
+// Filtreler URL'de saklanir: sayfa yenilenince kaybolmaz, baglanti paylasilabilir.
+interface UrlFilterState {
+  view: "all" | "matches";
+  search: string;
+  location: string;
+  workMode: string;
+  employmentType: string;
+  source: string;
+  page: number;
+  minScore: number;
+  hideTracked: boolean;
+}
+
+function readUrlState(): UrlFilterState {
+  const params = new URLSearchParams(window.location.search);
+  return {
+    view: params.get("view") === "all" ? "all" : "matches",
+    search: params.get("q") ?? "",
+    location: params.get("location") ?? "",
+    workMode: params.get("work_mode") ?? "",
+    employmentType: params.get("type") ?? "",
+    source: params.get("source") ?? "",
+    page: Math.max(1, Number(params.get("page")) || 1),
+    minScore: Number(params.get("min")) || 0,
+    hideTracked: params.get("hide") === "1",
+  };
+}
+
+// Liste sonuna yaklasinca bir sonraki dilimi otomatik gosterir (sanallastirma).
+function LoadMoreSentinel({
+  shown,
+  total,
+  onLoad,
+}: {
+  shown: number;
+  total: number;
+  onLoad: () => void;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting && shown < total) onLoad();
+      },
+      { rootMargin: "600px" },
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [shown, total, onLoad]);
+
+  if (shown >= total) return null;
+  return <div ref={ref} className="jobs-load-more-sentinel" aria-hidden="true" />;
+}
 
 const applicationStatusLabels: Record<ApplicationStatus, string> = {
   saved: "Kaydedildi",
@@ -193,7 +250,8 @@ export default function JobsTab() {
   const [jobsPage, setJobsPage] = useState(1);
   const [jobsTotalPages, setJobsTotalPages] = useState(1);
 
-  const [jobsView, setJobsView] = useState<"all" | "matches">("matches");
+  const [urlState] = useState<UrlFilterState>(readUrlState);
+  const [jobsView, setJobsView] = useState<"all" | "matches">(urlState.view);
 
   const [matchedJobs, setMatchedJobs] = useState<JobMatch[]>([]);
   const [matchesLoading, setMatchesLoading] = useState(false);
@@ -209,20 +267,21 @@ export default function JobsTab() {
   const [similarJobs, setSimilarJobs] = useState<Job[]>([]);
   const [similarLoading, setSimilarLoading] = useState(false);
   const [copiedJobId, setCopiedJobId] = useState<string | null>(null);
-  const [minScore, setMinScore] = useState(0);
-  const [hideTracked, setHideTracked] = useState(false);
+  const [minScore, setMinScore] = useState(urlState.minScore);
+  const [hideTracked, setHideTracked] = useState(urlState.hideTracked);
   const [visibleMatches, setVisibleMatches] = useState(JOB_RENDER_BATCH);
   const [visibleJobs, setVisibleJobs] = useState(JOB_RENDER_BATCH);
 
   const [jobFilters, setJobFilters] = useState<JobSearchParams>({
-    search: "",
-    location: "",
-    work_mode: "",
-    employment_type: "",
-    source: "",
-    page: 1,
+    search: urlState.search,
+    location: urlState.location,
+    work_mode: urlState.workMode,
+    employment_type: urlState.employmentType,
+    source: urlState.source,
+    page: urlState.page,
     page_size: 10,
   });
+  const [searchCopied, setSearchCopied] = useState(false);
 
   async function loadApplications() {
     try {
@@ -321,9 +380,46 @@ export default function JobsTab() {
   }
 
   useEffect(() => {
-    void loadJobMatches(1);
+    if (urlState.view === "all") {
+      void loadJobs(urlState.page);
+    } else {
+      void loadJobMatches(urlState.page);
+    }
     void loadApplications();
+    // Yalnizca ilk yuklemede URL'deki durum uygulanir.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Filtre/gorunum/sayfa degisikliklerini URL'e yazar (yenileme & paylasim).
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (jobsView === "all") params.set("view", "all");
+    if (jobFilters.search) params.set("q", jobFilters.search);
+    if (jobFilters.location) params.set("location", jobFilters.location);
+    if (jobFilters.work_mode) params.set("work_mode", jobFilters.work_mode);
+    if (jobFilters.employment_type) params.set("type", jobFilters.employment_type);
+    if (jobFilters.source) params.set("source", jobFilters.source);
+    if (minScore > 0) params.set("min", String(minScore));
+    if (hideTracked) params.set("hide", "1");
+    const page = jobsView === "all" ? jobsPage : matchesPage;
+    if (page > 1) params.set("page", String(page));
+    const query = params.toString();
+    window.history.replaceState(
+      null,
+      "",
+      query ? `${window.location.pathname}?${query}` : window.location.pathname,
+    );
+  }, [jobsView, jobFilters, minScore, hideTracked, jobsPage, matchesPage]);
+
+  async function handleCopySearchLink() {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setSearchCopied(true);
+      window.setTimeout(() => setSearchCopied(false), 2000);
+    } catch {
+      setSearchCopied(false);
+    }
+  }
 
   useEffect(() => {
     if (!selectedJob) {
@@ -556,11 +652,14 @@ export default function JobsTab() {
             </div>
           )}
           {!matchesLoading && matchedJobs.length > visibleMatches && (
-            <div className="jobs-load-more">
-              <button type="button" onClick={() => setVisibleMatches((count) => count + JOB_RENDER_BATCH)}>
-                Daha fazla göster
-              </button>
-            </div>
+            <>
+              <LoadMoreSentinel shown={visibleMatches} total={matchedJobs.length} onLoad={() => setVisibleMatches((count) => count + JOB_RENDER_BATCH)} />
+              <div className="jobs-load-more">
+                <button type="button" onClick={() => setVisibleMatches((count) => count + JOB_RENDER_BATCH)}>
+                  Daha fazla göster
+                </button>
+              </div>
+            </>
           )}
           {!matchesLoading && matchesTotalPages > 1 && (
             <div className="jobs-pagination">
@@ -621,6 +720,7 @@ export default function JobsTab() {
               <option value="weworkremotely">We Work Remotely</option>
             </select>
             <button type="button" onClick={() => void loadJobs(1)} disabled={jobsLoading}>{jobsLoading ? "Yükleniyor..." : "İlanları ara"}</button>
+            <button type="button" className="jobs-share-button" onClick={() => void handleCopySearchLink()}>{searchCopied ? "Bağlantı kopyalandı ✓" : "Bağlantıyı kopyala"}</button>
           </div>
 
           {jobsError && <div className="error-message">{jobsError}</div>}
@@ -673,11 +773,14 @@ export default function JobsTab() {
             </div>
           )}
           {!jobsLoading && jobs.length > visibleJobs && (
-            <div className="jobs-load-more">
-              <button type="button" onClick={() => setVisibleJobs((count) => count + JOB_RENDER_BATCH)}>
-                Daha fazla göster
-              </button>
-            </div>
+            <>
+              <LoadMoreSentinel shown={visibleJobs} total={jobs.length} onLoad={() => setVisibleJobs((count) => count + JOB_RENDER_BATCH)} />
+              <div className="jobs-load-more">
+                <button type="button" onClick={() => setVisibleJobs((count) => count + JOB_RENDER_BATCH)}>
+                  Daha fazla göster
+                </button>
+              </div>
+            </>
           )}
           {!jobsLoading && jobsTotalPages > 1 && (
             <div className="jobs-pagination">

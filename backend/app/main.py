@@ -16,6 +16,23 @@ app = FastAPI(
     version="0.1.0",
 )
 
+if settings.sentry_dsn:
+    try:
+        import sentry_sdk
+
+        sentry_sdk.init(
+            dsn=settings.sentry_dsn,
+            traces_sample_rate=0.1,
+            environment=settings.app_env,
+            send_default_pii=False,
+        )
+    except Exception:
+        pass
+
+from app.core.rate_limit import RateLimitMiddleware
+
+app.add_middleware(RateLimitMiddleware)
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173"],

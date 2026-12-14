@@ -119,3 +119,15 @@ Scan attempts are recorded in the `source_sync_events` table by the collector.
 - `frontend/src/components/`: `AuthScreen`, `ProfileTab`, `ResumeManager`, `CareerHistory`, `JobsTab`, `ApplicationsTab`, `AdminPanel`
 - `frontend/src/types.ts`: shared frontend types and profile form helpers
 - `docker-compose.yml`: local stack (db, redis, api, worker, beat, frontend)
+
+## Prod'a cikis
+
+`ash
+cp .env.production.example .env  # DOMAIN, SECRET_KEY ve POSTGRES_PASSWORD doldur
+docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+` 
+
+- Caddy otomatik HTTPS (Lets Encrypt) saglar; /api backend'e, geri kalan frontend'e gider.
+- Gunluk yedek: scripts/backup.sh (cron ornegi betigin icinde).
+- Sentry: SENTRY_DSN (backend) ve VITE_SENTRY_DSN (frontend) tanimliysa aktif.
+- Saglik: GET /api/health veritabani + Redis durumunu doner.

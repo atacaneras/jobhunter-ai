@@ -750,3 +750,12 @@ button {
   }
   .job-actions-inline .app-status { height: 44px; }
 }
+
+/* --- Otomatik yukleme ve arama baglantisi ------------------------------- */
+.jobs-load-more-sentinel { height: 1px; }
+.jobs-filters .jobs-share-button {
+  background: #fff;
+  color: var(--jh-navy);
+  border: 1px solid #c3cedf;
+}
+.jobs-filters .jobs-share-button:hover { border-color: var(--jh-navy); }

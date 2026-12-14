@@ -687,3 +687,66 @@ button {
     margin-left: 0;
   }
 }
+
+/* --- Ilan alt bilgi: tek duzen, birincil dugme en belirgin -------------- */
+.job-card-footer { gap: 8px; }
+.job-card-footer .job-detail-button { height: 40px; padding: 0 14px; }
+.job-card-footer .job-copy-button,
+.job-modal-footer .job-copy-button {
+  height: 40px;
+  padding: 0 14px;
+  background: transparent;
+  border-color: transparent;
+  color: #52617a;
+}
+.job-card-footer .job-copy-button:hover,
+.job-modal-footer .job-copy-button:hover { color: var(--jh-navy); background: #f3f6fb; }
+.job-actions-inline { margin-left: auto; display: inline-flex; align-items: center; }
+.job-card-footer .job-actions,
+.job-modal-footer .job-actions { display: inline-flex; gap: 8px; width: auto; }
+.job-card-footer .job-actions button,
+.job-modal-footer .job-actions button {
+  flex: 0 0 auto;
+  width: auto;
+  height: 40px;
+  min-height: 40px;
+  padding: 0 16px;
+}
+.job-card-footer .job-apply-link,
+.job-modal-footer .job-apply-link {
+  height: 40px;
+  padding: 0 20px;
+  font-weight: 700;
+  box-shadow: 0 4px 12px rgba(20, 33, 61, 0.22);
+}
+.job-actions-inline .app-status {
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 14px;
+}
+
+@media (max-width: 640px) {
+  .job-card-footer .job-apply-link,
+  .job-modal-footer .job-apply-link {
+    order: -1;
+    flex: 1 1 100%;
+    justify-content: center;
+    height: 48px;
+    min-height: 48px;
+  }
+  .job-actions-inline { order: 0; flex: 1 1 100%; margin-left: 0; }
+  .job-card-footer .job-actions,
+  .job-modal-footer .job-actions { flex: 1 1 100%; }
+  .job-card-footer .job-actions button,
+  .job-modal-footer .job-actions button { flex: 1 1 0; height: 44px; min-height: 44px; }
+  .job-card-footer .job-detail-button,
+  .job-card-footer .job-copy-button,
+  .job-modal-footer .job-copy-button {
+    flex: 1 1 0;
+    height: 44px;
+    min-height: 44px;
+    justify-content: center;
+  }
+  .job-actions-inline .app-status { height: 44px; }
+}

@@ -149,3 +149,44 @@ def test_admin_can_trigger_single_source_sync(client, admin_headers, monkeypatch
     assert response.status_code == 200
     assert calls == {"full_sync": False, "source_name": "arbeitnow"}
     assert response.json()["source"] == "arbeitnow"
+
+
+def test_admin_daily_job_counts(client, db_session, admin_headers):
+    now = datetime.now(timezone.utc)
+    today_job_1 = build_job("arbeitnow", "Today 1")
+    today_job_1.created_at = now
+    today_job_2 = build_job("arbeitnow", "Today 2")
+    today_job_2.created_at = now
+    three_days_ago = build_job("arbeitnow", "Three Days Ago")
+    three_days_ago.created_at = now - timedelta(days=3)
+    old_job = build_job("arbeitnow", "Old")
+    old_job.created_at = now - timedelta(days=10)
+    db_session.add_all([today_job_1, today_job_2, three_days_ago, old_job])
+    db_session.commit()
+
+    response = client.get("/api/admin/jobs/daily", headers=admin_headers)
+
+    assert response.status_code == 200
+    items = response.json()
+    assert len(items) == 7
+    assert sum(item["count"] for item in items) == 3
+    assert items[-1]["count"] == 2
+    assert items[-4]["count"] == 1
+
+
+def test_admin_purge_passive_jobs(client, db_session, admin_headers):
+    now = datetime.now(timezone.utc)
+    old_passive = build_job("arbeitnow", "Old Passive", is_active=False)
+    old_passive.last_seen_at = now - timedelta(days=40)
+    recent_passive = build_job("arbeitnow", "Recent Passive", is_active=False)
+    recent_passive.last_seen_at = now - timedelta(days=5)
+    old_active = build_job("arbeitnow", "Old Active", is_active=True)
+    old_active.last_seen_at = now - timedelta(days=40)
+    db_session.add_all([old_passive, recent_passive, old_active])
+    db_session.commit()
+
+    response = client.post("/api/admin/jobs/purge-passive", headers=admin_headers)
+
+    assert response.status_code == 200
+    assert response.json()["deleted"] == 1
+    assert db_session.query(Job).count() == 2

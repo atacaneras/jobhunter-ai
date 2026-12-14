@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
 import {
+  getAdminDailyJobs,
   getAdminSources,
   getCollectionTaskStatus,
   getSourceEvents,
+  purgePassiveJobs,
   triggerJobCollection,
   triggerSourceSync,
 } from "../api";
-import type { SourceStatus, SourceSyncEvent } from "../api";
+import type { DailyJobCount, SourceStatus, SourceSyncEvent } from "../api";
 
 function formatDate(value: string | null) {
   if (!value) return "—";
@@ -59,6 +61,16 @@ export default function AdminPanel() {
   const [taskStatus, setTaskStatus] = useState("");
   const [startingSync, setStartingSync] = useState<"normal" | "full" | null>(null);
   const [syncingSource, setSyncingSource] = useState<string | null>(null);
+  const [dailyCounts, setDailyCounts] = useState<DailyJobCount[]>([]);
+  const [purging, setPurging] = useState(false);
+
+  const loadDailyJobs = useCallback(async () => {
+    try {
+      setDailyCounts(await getAdminDailyJobs(7));
+    } catch {
+      // Grafik yüklenemezse panelin kalanı gösterilir.
+    }
+  }, []);
 
   const loadSources = useCallback(async () => {
     setLoading(true);
@@ -67,6 +79,7 @@ export default function AdminPanel() {
     try {
       const data = await getAdminSources();
       setSources(data.items);
+      void loadDailyJobs();
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Kaynak durumları yüklenemedi."
@@ -152,6 +165,25 @@ export default function AdminPanel() {
     }
   }
 
+  async function handlePurgePassive() {
+    if (!window.confirm("30 günden eski pasif ilanlar silinecek. Emin misin?")) {
+      return;
+    }
+    setPurging(true);
+    setError("");
+    setSuccess("");
+    try {
+      const result = await purgePassiveJobs(30);
+      setSuccess(`Temizlik tamamlandı: ${result.deleted} pasif ilan silindi.`);
+      await loadSources();
+      await loadDailyJobs();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Temizlik yapılamadı.");
+    } finally {
+      setPurging(false);
+    }
+  }
+
   async function toggleHistory(source: string) {
     if (expanded === source) {
       setExpanded(null);
@@ -175,6 +207,8 @@ export default function AdminPanel() {
       setHistoryLoading(null);
     }
   }
+
+  const dailyMax = Math.max(...dailyCounts.map((d) => d.count), 1);
 
   return (
     <section className="admin-section">
@@ -223,6 +257,47 @@ export default function AdminPanel() {
           Tarama görevi çalışıyor · Durum: {taskStatus || "QUEUED"} · Görev
           kimliği: {taskId}
         </div>
+      )}
+
+      {dailyCounts.length > 0 && (
+        <section className="admin-chart-card">
+          <div className="admin-chart-head">
+            <h2>Son 7 gün — yeni ilanlar</h2>
+            <button
+              type="button"
+              className="admin-secondary-button"
+              disabled={purging}
+              onClick={() => void handlePurgePassive()}
+            >
+              {purging ? "Temizleniyor..." : "Eski pasifleri temizle"}
+            </button>
+          </div>
+          <div className="admin-chart">
+            {dailyCounts.map((day) => (
+              <div
+                className="chart-col"
+                key={day.date}
+                title={`${day.date}: ${day.count} ilan`}
+              >
+                <span className="chart-value">{day.count}</span>
+                <div className="chart-bar-wrap">
+                  <div
+                    className="chart-bar"
+                    style={{
+                      height: `${Math.max(4, Math.round((day.count / dailyMax) * 100))}%`,
+                    }}
+                  />
+                </div>
+                <span className="chart-label">
+                  {new Date(`${day.date}T00:00:00`).toLocaleDateString("tr-TR", {
+                    day: "numeric",
+                    month: "short",
+                  })}
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
       )}
 
       {loading && sources.length === 0 ? (

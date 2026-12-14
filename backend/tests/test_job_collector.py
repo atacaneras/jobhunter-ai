@@ -1,5 +1,5 @@
 import asyncio
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from app.models.job import Job
 from app.models.source_sync import SourceSyncState
@@ -216,3 +216,40 @@ def test_full_sync_uses_snapshot_page_depth(db_session, monkeypatch):
     asyncio.run(collector.collect_jobs(db_session, full_sync=False))
 
     assert seen_pages == [3, 1]
+
+
+def test_full_sync_deactivates_stale_snapshot_jobs(db_session, monkeypatch):
+    now = datetime.now(timezone.utc)
+    stale = Job(
+        source="fake-source",
+        source_job_id="stale-1",
+        title="Stale Job",
+        company="Example Co",
+        application_url="https://example.com/jobs/stale-1",
+        skills=[],
+        is_active=True,
+        last_seen_at=now - timedelta(days=31),
+    )
+    recent = Job(
+        source="fake-source",
+        source_job_id="recent-1",
+        title="Recent Job",
+        company="Example Co",
+        application_url="https://example.com/jobs/recent-1",
+        skills=[],
+        is_active=True,
+        last_seen_at=now - timedelta(days=5),
+    )
+    db_session.add_all([stale, recent])
+    db_session.commit()
+
+    fake_source = FakeSource([build_job_data("new-1")])
+    fake_source.supports_full_sync = False
+    monkeypatch.setattr(collector, "get_sources", lambda: [fake_source])
+
+    asyncio.run(collector.collect_jobs(db_session, full_sync=True))
+
+    db_session.refresh(stale)
+    db_session.refresh(recent)
+    assert stale.is_active is False
+    assert recent.is_active is True

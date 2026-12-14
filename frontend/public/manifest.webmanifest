@@ -1,0 +1,19 @@
+{
+  "name": "JobHunter AI",
+  "short_name": "JobHunter",
+  "description": "Profiline uygun iş ilanlarını keşfet, başvurularını tek yerden takip et.",
+  "lang": "tr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f8f7f4",
+  "theme_color": "#14213d",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

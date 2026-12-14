@@ -10,6 +10,7 @@ from app.models.job import Job
 from app.models.source_sync import SourceSyncState
 from app.models.source_sync_event import SourceSyncEvent
 from app.schemas.admin import (
+    DailyJobCountResponse,
     SourceListResponse,
     SourceStatusResponse,
     SourceSyncEventResponse,
@@ -158,3 +159,60 @@ def list_source_events(
     )
 
     return [SourceSyncEventResponse.model_validate(event) for event in events]
+
+
+@router.get("/jobs/daily", response_model=list[DailyJobCountResponse])
+def daily_job_counts(
+    days: int = Query(default=7, ge=1, le=30),
+    db: Session = Depends(get_db),
+    current_admin=Depends(get_current_admin),
+):
+    today = datetime.now(timezone.utc).date()
+    start_date = today - timedelta(days=days - 1)
+    start_dt = datetime(start_date.year, start_date.month, start_date.day, tzinfo=timezone.utc)
+
+    rows = (
+        db.query(
+            func.date_trunc("day", Job.created_at).label("day"),
+            func.count(Job.id),
+        )
+        .filter(Job.created_at >= start_dt)
+        .group_by("day")
+        .all()
+    )
+
+    counts: dict = {}
+    for day_value, count in rows:
+        if day_value is None:
+            continue
+        counts[day_value.date()] = count
+
+    return [
+        DailyJobCountResponse(
+            date=start_date + timedelta(days=offset),
+            count=counts.get(start_date + timedelta(days=offset), 0),
+        )
+        for offset in range(days)
+    ]
+
+
+@router.post("/jobs/purge-passive")
+def purge_passive_jobs(
+    days: int = Query(default=30, ge=1, le=365),
+    db: Session = Depends(get_db),
+    current_admin=Depends(get_current_admin),
+):
+    cutoff = datetime.now(timezone.utc) - timedelta(days=days)
+
+    deleted = (
+        db.query(Job)
+        .filter(
+            Job.is_active.is_(False),
+            Job.last_seen_at < cutoff,
+        )
+        .delete(synchronize_session=False)
+    )
+
+    db.commit()
+
+    return {"deleted": deleted, "days": days}

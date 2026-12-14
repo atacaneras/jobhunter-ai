@@ -609,6 +609,23 @@ export interface CollectionTaskStatus {
   error?: string;
 }
 
+export interface DailyJobCount {
+  date: string;
+  count: number;
+}
+
+export async function getAdminDailyJobs(days = 7) {
+  return request<DailyJobCount[]>(`/admin/jobs/daily?days=${days}`, {}, true);
+}
+
+export async function purgePassiveJobs(days = 30) {
+  return request<{ deleted: number; days: number }>(
+    `/admin/jobs/purge-passive?days=${days}`,
+    { method: "POST" },
+    true
+  );
+}
+
 export async function getAdminSources() {
   return request<SourceListResponse>("/admin/sources", {}, true);
 }

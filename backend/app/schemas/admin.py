@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 
 from pydantic import BaseModel
 
@@ -33,3 +33,8 @@ class SourceStatusResponse(BaseModel):
 
 class SourceListResponse(BaseModel):
     items: list[SourceStatusResponse]
+
+
+class DailyJobCountResponse(BaseModel):
+    date: date
+    count: int

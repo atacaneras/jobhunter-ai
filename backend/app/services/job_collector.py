@@ -274,6 +274,22 @@ async def collect_jobs(
                     if existing.missing_count >= 3:
                         existing.is_active = False
 
+            # Snapshot kaynaklar: 30 gündür görülmeyen ilan pasifleşir.
+            if full_sync and not source_full_sync:
+                cutoff = now - timedelta(days=30)
+                stale_jobs = (
+                    db.query(Job)
+                    .filter(
+                        Job.source == source.name,
+                        Job.is_active.is_(True),
+                        Job.last_seen_at < cutoff,
+                    )
+                    .all()
+                )
+                for stale in stale_jobs:
+                    stale.is_active = False
+                    missing_count += 1
+
             state = _get_or_create_state(db, source.name)
             state.last_status = "success"
             state.last_error = None

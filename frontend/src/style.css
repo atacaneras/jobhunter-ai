@@ -2722,3 +2722,38 @@ input[type="range"], input[type="checkbox"] {
 @media (max-width: 820px) {
   .job-card-footer, .job-modal-footer { flex-direction:row; flex-wrap:wrap; }
 }
+
+/* Kart ve detay düðmeleri: tek sýra, ayný yükseklik, hizalý */
+.job-card-footer { align-items:center; gap:10px; }
+.job-card-footer .job-detail-button { display:inline-flex; align-items:center; height:38px; padding:0 16px; font-size:14px; }
+.job-card-footer .job-apply-link,
+.job-modal-footer .job-apply-link { display:inline-flex; align-items:center; height:38px; padding:0 16px; background:var(--jh-navy); color:#fff; border-radius:10px; font-weight:600; font-size:14px; text-decoration:none; }
+.job-card-footer .job-apply-link:hover,
+.job-modal-footer .job-apply-link:hover { background:#24365e; text-decoration:none; }
+.job-copy-button { display:inline-flex; align-items:center; height:38px; padding:0 14px; background:#fff; border:1px solid #d8dee8; border-radius:10px; color:#3d4756; font-weight:600; font-size:14px; }
+.job-copy-button:hover { background:#f3f6fb; border-color:var(--jh-navy); color:var(--jh-navy); text-decoration:none; }
+.job-card-footer-right { align-items:center; gap:10px; }
+.job-actions { display:flex; gap:10px; width:100%; }
+.job-actions button { flex:1; height:42px; min-height:42px; display:inline-flex; align-items:center; justify-content:center; border-radius:10px; font-size:14px; font-weight:600; }
+.job-save-button { background:#fff; border:1px solid #c3cedf; color:var(--jh-navy); }
+.job-save-button:hover { border-color:var(--jh-navy); background:#f3f6fb; }
+.job-applied-button { background:#0f766e; border:1px solid #0f766e; color:#fff; }
+.job-applied-button:hover:not(:disabled) { background:#115e59; }
+.job-actions-row .app-status { display:inline-flex; align-items:center; height:32px; }
+.job-modal-footer { align-items:center; gap:12px; }
+.job-modal-footer .job-apply-link { height:40px; }
+.job-modal-footer .job-copy-button { height:40px; }
+.job-modal-footer .job-actions button { height:40px; min-height:40px; }
+.job-modal-footer-actions { align-items:center; gap:10px; }
+
+@media (max-width: 820px) {
+  .job-modal-footer-actions { width:100%; }
+  .job-modal-footer-actions .job-actions { flex:1; }
+}
+.job-save-button { background:#eef1f6; border-color:#9fb0c9; }
+.job-card-footer-right { flex-wrap:nowrap; }
+@media (max-width: 820px) {
+  .job-card-footer .job-detail-button { padding:0 12px; }
+  .job-card-footer .job-apply-link { padding:0 12px; }
+}
+.job-card-footer .job-apply-link, .job-modal-footer .job-apply-link { margin-top:0; }

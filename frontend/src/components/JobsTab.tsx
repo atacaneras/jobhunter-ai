@@ -515,7 +515,7 @@ export default function JobsTab() {
                   <div className="job-card-footer">
                     <button type="button" className="job-detail-button" onClick={() => setSelectedJob(job)}>Detay</button>
                     <span className="job-card-footer-right">
-                      <button type="button" className="job-detail-button job-copy-button" onClick={() => void handleCopyLink(job)}>{copiedJobId === job.id ? "Kopyalandı ✓" : "Linki kopyala"}</button>
+                      <button type="button" className="job-detail-button job-copy-button" onClick={() => void handleCopyLink(job)}>{copiedJobId === job.id ? "Kopyalandı ✓" : "Kopyala"}</button>
                       <a href={job.application_url} target="_blank" rel="noopener noreferrer" className="job-apply-link">İlanı görüntüle →</a>
                     </span>
                   </div>
@@ -627,7 +627,7 @@ export default function JobsTab() {
                   <div className="job-card-footer">
                     <button type="button" className="job-detail-button" onClick={() => setSelectedJob(job)}>Detay</button>
                     <span className="job-card-footer-right">
-                      <button type="button" className="job-detail-button job-copy-button" onClick={() => void handleCopyLink(job)}>{copiedJobId === job.id ? "Kopyalandı ✓" : "Linki kopyala"}</button>
+                      <button type="button" className="job-detail-button job-copy-button" onClick={() => void handleCopyLink(job)}>{copiedJobId === job.id ? "Kopyalandı ✓" : "Kopyala"}</button>
                       <a href={job.application_url} target="_blank" rel="noopener noreferrer" className="job-apply-link">İlanı görüntüle →</a>
                     </span>
                   </div>

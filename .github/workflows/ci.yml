@@ -143,6 +143,13 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
+      - name: Clean bind-mounted node_modules from the stack
+        # The frontend container bind-mounts ./frontend and creates a
+        # root-owned node_modules; remove it so the host npm ci can proceed.
+        # The running container keeps its own anonymous-volume node_modules.
+        run: sudo rm -rf frontend/node_modules
+        continue-on-error: true
+
       - name: Install dependencies
         working-directory: frontend
         run: npm ci

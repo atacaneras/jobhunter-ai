@@ -131,8 +131,8 @@ export default function ResumeManager({
     }
   }
 
-  async function handleApplyAnalysis() {
-    if (!analysis) return;
+  async function handleApplyAnalysis(): Promise<boolean> {
+    if (!analysis) return false;
 
     const data: ProfileUpdate = {};
 
@@ -170,7 +170,7 @@ export default function ResumeManager({
 
     if (Object.keys(data).length === 0) {
       setResumeError("Profile aktarımı için en az bir alan seçmelisin.");
-      return;
+      return false;
     }
 
     setApplyingAnalysis(true);
@@ -181,17 +181,19 @@ export default function ResumeManager({
       const savedProfile = await updateProfile(data);
       onProfileUpdated(savedProfile);
       setSuccess("Seçtiğin CV bilgileri profiline aktarıldı.");
+      return true;
     } catch (err) {
       setResumeError(
         err instanceof Error ? err.message : "Profil güncellenemedi."
       );
+      return false;
     } finally {
       setApplyingAnalysis(false);
     }
   }
 
-  async function handleSaveCareerHistory() {
-    if (!analysis) return;
+  async function handleSaveCareerHistory(): Promise<boolean> {
+    if (!analysis) return false;
 
     setSavingCareerHistory(true);
     setResumeError("");
@@ -352,14 +354,24 @@ export default function ResumeManager({
       setSuccess(
         `Kariyer geçmişine ${added} kayıt eklendi. ${skipped} kayıt atlandı (mükerrer veya eksik bilgi).`
       );
+      return true;
     } catch (err) {
       setResumeError(
         err instanceof Error
           ? `Kariyer geçmişi kaydedilirken hata oluştu: ${err.message} Eklenen kayıt sayısı: ${added}.`
           : `Kariyer geçmişi kaydedilemedi. Eklenen kayıt sayısı: ${added}.`
       );
+      return false;
     } finally {
       setSavingCareerHistory(false);
+    }
+  }
+
+  async function handleSaveAll() {
+    const profileOk = await handleApplyAnalysis();
+    const careerOk = await handleSaveCareerHistory();
+    if (profileOk && careerOk) {
+      setSuccess("Seçilen bilgiler profiline ve kariyer geçmişine kaydedildi.");
     }
   }
 
@@ -662,20 +674,12 @@ export default function ResumeManager({
                       <button
                         type="button"
                         className="save-profile-button"
-                        onClick={handleApplyAnalysis}
-                        disabled={applyingAnalysis}
+                        onClick={() => void handleSaveAll()}
+                        disabled={applyingAnalysis || savingCareerHistory}
                       >
-                        {applyingAnalysis ? "Profile aktarılıyor..." : "Seçilen bilgileri profile aktar"}
-                      </button>
-                      <button
-                        type="button"
-                        className="save-profile-button"
-                        onClick={handleSaveCareerHistory}
-                        disabled={savingCareerHistory}
-                      >
-                        {savingCareerHistory
-                          ? "Kariyer geçmişi kaydediliyor..."
-                          : "Seçilen kariyer bilgilerini kaydet"}
+                        {applyingAnalysis || savingCareerHistory
+                          ? "Bilgiler kaydediliyor..."
+                          : "Seçilen bilgileri kaydet"}
                       </button>
                     </div>
                   </div>

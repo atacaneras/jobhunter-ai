@@ -658,3 +658,10 @@ button {
   .form-panel { padding: 20px 12px; }
   .auth-box { padding: 24px 18px; }
 }
+
+/* --- Marka paneli metinleri: koyu zeminde acik ve okunabilir ------------ */
+.brand-panel .hero-copy h1 { color: #ffffff; }
+.brand-panel .hero-copy p { color: #c6d0e3; }
+.brand-panel .eyebrow { color: #e8b64c; }
+.brand-panel .feature-list { color: #dbe2f1; }
+.brand-panel .feature-list span { color: #e8b64c; }

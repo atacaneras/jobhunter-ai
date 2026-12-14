@@ -720,6 +720,7 @@ export default function JobsTab() {
               <option value="weworkremotely">We Work Remotely</option>
               <option value="remotive">Remotive</option>
               <option value="workingnomads">Working Nomads</option>
+              <option value="greenhouse">Greenhouse</option>
             </select>
             <button type="button" onClick={() => void loadJobs(1)} disabled={jobsLoading}>{jobsLoading ? "Yükleniyor..." : "İlanları ara"}</button>
             <button type="button" className="jobs-share-button" onClick={() => void handleCopySearchLink()}>{searchCopied ? "Bağlantı kopyalandı ✓" : "Bağlantıyı kopyala"}</button>
@@ -814,3 +815,4 @@ export default function JobsTab() {
     </section>
   );
 }
+

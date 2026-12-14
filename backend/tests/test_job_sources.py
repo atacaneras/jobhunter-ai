@@ -2,6 +2,7 @@ import asyncio
 
 import httpx
 
+from app.services.job_sources.greenhouse import GreenhouseSource
 from app.services.job_sources.himalayas import HimalayasSource
 from app.services.job_sources.jobicy import JobicySource
 from app.services.job_sources.remoteok import RemoteOKSource
@@ -388,3 +389,54 @@ def test_workingnomads_parses_jobs_and_filters():
     assert job.description == "Build apps"
     assert "vue" in job.skills
     assert "Development" in job.skills
+
+
+def test_greenhouse_parses_boards_and_classifies_work_mode():
+    def handler(request):
+        if "/boards/figma/jobs" in str(request.url):
+            return httpx.Response(200, json={
+                "jobs": [
+                    {
+                        "id": 1,
+                        "title": "Backend Engineer",
+                        "company_name": "Figma",
+                        "absolute_url": "https://job-boards.greenhouse.io/figma/jobs/1",
+                        "location": {"name": "Remote - Germany"},
+                        "first_published": "2026-12-01T10:00:00-05:00",
+                        "content": "&lt;p&gt;Build &lt;b&gt;systems&lt;/b&gt;&lt;/p&gt;",
+                    },
+                    {
+                        "id": 2,
+                        "title": "Product Designer",
+                        "company_name": "Figma",
+                        "absolute_url": "https://job-boards.greenhouse.io/figma/jobs/2",
+                        "location": {"name": "Hybrid - Berlin, Germany"},
+                        "content": "&lt;p&gt;Design&lt;/p&gt;",
+                    },
+                    {
+                        "id": 3,
+                        "title": "Program Manager",
+                        "company_name": "Figma",
+                        "absolute_url": "https://job-boards.greenhouse.io/figma/jobs/3",
+                        "location": {"name": "San Francisco, CA"},
+                        "content": "&lt;p&gt;Manage&lt;/p&gt;",
+                    },
+                ]
+            })
+        return httpx.Response(404, json={})
+
+    source = GreenhouseSource(
+        client=build_client(handler),
+        boards=["figma", "closedboard"],
+    )
+
+    result = asyncio.run(source.search(query="", max_pages=1))
+
+    assert len(result.jobs) == 3
+    by_title = {job.title: job for job in result.jobs}
+    assert by_title["Backend Engineer"].work_mode == "remote"
+    assert by_title["Backend Engineer"].description == "Build systems"
+    assert by_title["Backend Engineer"].company == "Figma"
+    assert by_title["Product Designer"].work_mode == "hybrid"
+    assert by_title["Program Manager"].work_mode == "onsite"
+    assert all(job.source == "greenhouse" for job in result.jobs)

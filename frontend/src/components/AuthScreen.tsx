@@ -137,21 +137,21 @@ export default function AuthScreen({ onAuthenticated }: AuthScreenProps) {
           </a>
 
           <div className="hero-copy">
-            <span className="eyebrow">SONRAKİ FIRSATIN</span>
+            <span className="eyebrow">İŞ ARAMA PLATFORMU</span>
             <h1>
-              Doğru işi bulmak,
+              Sana uygun işleri
               <br />
-              artık daha <span>akıllı.</span>
+              tek yerden takip et.
             </h1>
             <p>
-              Kariyer hedeflerini belirle. Sana uygun fırsatları keşfet.
-              İş arama sürecini yapay zekâ ile yönet.
+              Kariyer hedeflerini belirle, uygun ilanları keşfet ve
+              başvurularını tek panelden yönet.
             </p>
           </div>
 
           <div className="feature-list">
-            <div><span>✦</span> Sana özel iş eşleştirme</div>
-            <div><span>✦</span> Akıllı CV analizi</div>
+            <div><span>✦</span> Kişiye özel iş eşleştirme</div>
+            <div><span>✦</span> CV analizi ve profil önerileri</div>
             <div><span>✦</span> Tek merkezden başvuru takibi</div>
           </div>
         </div>

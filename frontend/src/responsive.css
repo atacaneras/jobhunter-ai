@@ -634,3 +634,27 @@ button {
     border-radius: 14px;
   }
 }
+
+/* --- Giris ekrani (mobil): marka paneli gizli, form tam ortada ---------- */
+@media (max-width: 1024px) {
+  .auth-layout { grid-template-columns: 1fr; }
+  .brand-panel { display: none; }
+  .form-panel {
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 28px 18px;
+  }
+  .auth-box {
+    width: 100%;
+    max-width: 420px;
+    margin-inline: auto;
+  }
+  .mobile-brand { display: flex; margin-bottom: 24px; }
+}
+
+@media (max-width: 400px) {
+  .form-panel { padding: 20px 12px; }
+  .auth-box { padding: 24px 18px; }
+}

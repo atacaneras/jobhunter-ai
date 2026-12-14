@@ -2757,3 +2757,22 @@ input[type="range"], input[type="checkbox"] {
   .job-card-footer .job-apply-link { padding:0 12px; }
 }
 .job-card-footer .job-apply-link, .job-modal-footer .job-apply-link { margin-top:0; }
+
+/* Responsive taþma düzeltmeleri */
+.jobs-filters { grid-template-columns: 2fr 1.2fr 1fr 1fr 1fr auto; }
+.jobs-filters > * { min-width: 0; }
+input, select, textarea { min-width: 0; max-width: 100%; }
+.dashboard-heading { flex-wrap: wrap; }
+.dashboard-heading h1 { overflow-wrap: break-word; }
+.application-fields > * { min-width: 0; }
+
+@media (max-width: 1100px) {
+  .jobs-filters { grid-template-columns: 1fr 1fr; }
+  .jobs-filters > input:first-child { grid-column: 1 / -1; }
+  .jobs-filters > button { grid-column: 1 / -1; }
+}
+
+@media (max-width: 640px) {
+  .jobs-filters { grid-template-columns: 1fr; }
+  .jobs-filters > input:first-child, .jobs-filters > button { grid-column: auto; }
+}

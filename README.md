@@ -42,7 +42,6 @@ Enabled adapters (`backend/app/services/job_sources/`):
 - **We Work Remotely** - RSS feed (all categories).
 - **Remotive** - remote listings (latest 100).
 - **Working Nomads** - exposed jobs feed.
-- **Greenhouse** - curated company boards (Stripe, Figma, Airbnb, ...); work mode is derived from the posting location (remote/hybrid/onsite) and never filtered out at collection time.
 
 RemoteOK, Himalayas, Jobicy, We Work Remotely, Remotive and Working Nomads are treated as living snapshots: a full sync refreshes their latest listings but does not deactivate previously collected jobs. New adapters only need to implement `JobSource.search` and be registered in `get_sources()`; they appear in the admin panel automatically.
 

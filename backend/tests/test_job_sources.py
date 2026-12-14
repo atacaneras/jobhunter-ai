@@ -5,7 +5,9 @@ import httpx
 from app.services.job_sources.himalayas import HimalayasSource
 from app.services.job_sources.jobicy import JobicySource
 from app.services.job_sources.remoteok import RemoteOKSource
+from app.services.job_sources.remotive import RemotiveSource
 from app.services.job_sources.weworkremotely import WeWorkRemotelySource
+from app.services.job_sources.workingnomads import WorkingNomadsSource
 
 
 def build_client(handler) -> httpx.AsyncClient:
@@ -298,3 +300,91 @@ def test_himalayas_truncates_long_location_list():
 
     assert len(result.jobs) == 1
     assert len(result.jobs[0].location) <= 250
+
+
+def test_remotive_parses_jobs_and_filters():
+    payload = {
+        "jobs": [
+            {
+                "id": 123,
+                "url": "https://remotive.com/remote-jobs/software-dev/python-dev-123",
+                "title": "Python Developer",
+                "company_name": "Acme",
+                "candidate_required_location": "Worldwide",
+                "tags": ["python", "django"],
+                "job_type": "full_time",
+                "salary": "$70,000 - $90,000",
+                "description": "<p>Build <b>APIs</b></p>",
+                "publication_date": "2026-12-01T10:00:00",
+            },
+            {
+                "id": 124,
+                "url": "https://remotive.com/remote-jobs/design/designer-124",
+                "title": "Product Designer",
+                "company_name": "Other",
+                "candidate_required_location": "USA only",
+                "tags": ["figma"],
+                "description": "<p>Design things</p>",
+                "publication_date": "2026-12-02T10:00:00",
+            },
+        ]
+    }
+
+    source = RemotiveSource(
+        client=build_client(lambda request: httpx.Response(200, json=payload))
+    )
+
+    result = asyncio.run(source.search(query="python", max_pages=1))
+
+    assert len(result.jobs) == 1
+    job = result.jobs[0]
+    assert job.source == "remotive"
+    assert job.title == "Python Developer"
+    assert job.company == "Acme"
+    assert job.description == "Build APIs"
+    assert job.skills == ["python", "django"]
+    assert job.salary_min == 70000
+    assert job.salary_max == 90000
+    assert job.salary_currency == "USD"
+    assert job.employment_type == "full time"
+    assert job.published_at is not None
+
+
+def test_workingnomads_parses_jobs_and_filters():
+    payload = [
+        {
+            "url": "https://www.workingnomads.com/job/go/2087212/",
+            "title": "Senior Vue Developer",
+            "company_name": "Acme",
+            "location": "Worldwide",
+            "category_name": "Development",
+            "tags": "vue, nuxt, javascript",
+            "description": "<p>Build <b>apps</b></p>",
+            "pub_date": "2026-12-01 10:00:00",
+        },
+        {
+            "url": "https://www.workingnomads.com/job/go/2087213/",
+            "title": "Nurse",
+            "company_name": "Other",
+            "location": "USA",
+            "category_name": "Health",
+            "tags": ["care"],
+            "description": "<p>Care</p>",
+            "pub_date": "2026-12-02 10:00:00",
+        },
+    ]
+
+    source = WorkingNomadsSource(
+        client=build_client(lambda request: httpx.Response(200, json=payload))
+    )
+
+    result = asyncio.run(source.search(query="vue", max_pages=1))
+
+    assert len(result.jobs) == 1
+    job = result.jobs[0]
+    assert job.source == "workingnomads"
+    assert job.source_job_id == "2087212"
+    assert job.title == "Senior Vue Developer"
+    assert job.description == "Build apps"
+    assert "vue" in job.skills
+    assert "Development" in job.skills

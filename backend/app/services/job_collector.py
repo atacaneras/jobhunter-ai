@@ -9,7 +9,9 @@ from app.services.job_sources.arbeitnow import ArbeitnowSource
 from app.services.job_sources.himalayas import HimalayasSource
 from app.services.job_sources.jobicy import JobicySource
 from app.services.job_sources.remoteok import RemoteOKSource
+from app.services.job_sources.remotive import RemotiveSource
 from app.services.job_sources.weworkremotely import WeWorkRemotelySource
+from app.services.job_sources.workingnomads import WorkingNomadsSource
 from app.services.job_sources.base import JobSource
 
 EVENT_RETENTION_DAYS = 30
@@ -22,6 +24,8 @@ def get_sources() -> list[JobSource]:
         HimalayasSource(),
         JobicySource(),
         WeWorkRemotelySource(),
+        RemotiveSource(),
+        WorkingNomadsSource(),
     ]
 
 

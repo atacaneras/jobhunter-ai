@@ -25,6 +25,11 @@ class Settings(BaseSettings):
     smtp_from: str | None = None
     smtp_use_tls: bool = True
 
+    # Resend (ucretsiz katman, API anahtari ile HTTPS uzerinden gonderim).
+    # Tanimliysa SMTP yerine Resend kullanilir.
+    resend_api_key: str | None = None
+    email_from: str | None = None
+
     frontend_base_url: str = "http://localhost:5173"
 
     ai_provider: str = "gemini"

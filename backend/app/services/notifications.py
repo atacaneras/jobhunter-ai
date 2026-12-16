@@ -9,7 +9,7 @@ from app.models.job import Job
 from app.models.profile import UserProfile
 from app.models.saved_search import Notification, SavedSearch
 from app.models.user import User
-from app.services.email import send_email, smtp_configured
+from app.services.email import email_configured, send_email
 from app.services.job_matcher import calculate_job_match
 
 CLOSED_STATUSES = ("rejected", "withdrawn")
@@ -111,7 +111,7 @@ def notify_saved_searches(db: Session) -> int:
 
     db.commit()
 
-    if smtp_configured() and mail_lines:
+    if email_configured() and mail_lines:
         for user_id, lines in mail_lines.items():
             user = db.query(User).filter(User.id == user_id).first()
             if user is not None:
@@ -189,7 +189,7 @@ def create_follow_up_reminders(db: Session) -> int:
 
     db.commit()
 
-    if smtp_configured() and mail_lines:
+    if email_configured() and mail_lines:
         for user_id, lines in mail_lines.items():
             user = db.query(User).filter(User.id == user.id).first()
             if user is not None:

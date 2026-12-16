@@ -36,7 +36,7 @@ from app.schemas.auth import (
     TokenResponse,
     UserResponse,
 )
-from app.services.email import send_email, smtp_configured
+from app.services.email import email_configured, send_email
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
@@ -268,7 +268,6 @@ def forgot_password(
     )
 
     dev_token: str | None = None
-
     if user is not None and user.is_active:
         raw_token = create_auth_token(
             db,
@@ -280,7 +279,7 @@ def forgot_password(
 
         send_password_reset_email(user.email, raw_token)
 
-        if not smtp_configured():
+        if not email_configured():
             dev_token = raw_token
 
     return ForgotPasswordResponse(
@@ -383,7 +382,7 @@ def resend_verification(
 
     send_verification_email(current_user.email, raw_token)
 
-    dev_token = None if smtp_configured() else raw_token
+    dev_token = None if email_configured() else raw_token
 
     return TokenMessageResponse(
         message="Doğrulama e-postası gönderildi.",

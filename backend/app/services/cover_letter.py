@@ -24,6 +24,19 @@ def _top_profile_skills(profile: UserProfile, limit: int = 5) -> list[str]:
     return skills
 
 
+def _looks_turkish(text: str) -> bool:
+    lowered = f" {text.casefold()} "
+    if any(ch in lowered for ch in "çğıöşü"):
+        return True
+    markers = (
+        " ve ", " ile ", " olarak ", " deneyim", " uzman", " gelistir", " geliştiri",
+        " yazilim", " yazılım", " konusunda", " yillik", " yıllık", " sirket", " şirket",
+        " ekib", " gonull", " gönüll", " calis", " çalış", " odaklan", " yonet",
+        " yönet", " universite", " üniversite", " lisans", " muhendis", " mühend",
+    )
+    return sum(1 for marker in markers if marker in lowered) >= 2
+
+
 def _latest_experience_line(experiences: list | None) -> str:
     if not experiences:
         return ""
@@ -75,6 +88,25 @@ def build_cover_letter(
     cv_background = ""
     if not summary and resume_text:
         cv_background = _clean_text(resume_text, 350)
+
+    # Dil karismasin: secilen dile uymayan serbest metni ekleme.
+    if language == "en":
+        if _looks_turkish(summary):
+            summary = ""
+        if _looks_turkish(cv_background):
+            cv_background = ""
+        if _looks_turkish(headline) and len(headline.split()) > 2:
+            headline = ""
+        if _looks_turkish(latest_role):
+            latest_role = ""
+        if _looks_turkish(latest_edu):
+            latest_edu = ""
+    else:
+        # TR seciliyken acikca Ingilizce gorunen uzun ozetleri ekleme.
+        if summary and not _looks_turkish(summary) and len(summary.split()) > 12:
+            summary = ""
+        if cv_background and not _looks_turkish(cv_background) and len(cv_background.split()) > 12:
+            cv_background = ""
 
     if language == "en":
         return _build_english(

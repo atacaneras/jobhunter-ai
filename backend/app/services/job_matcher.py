@@ -493,7 +493,7 @@ def calculate_job_match(profile, job) -> dict:
 
     if work_mode_score == 100:
         reasons.append("Tercih ettiğin çalışma modeliyle eşleşiyor.")
-    elif work_mode_score == 0 and (profile.preferred_work_modes or []):
+    elif work_mode_score == 0 and (profile.work_modes or []):
         why_low.append("Çalışma modeli tercihinle eşleşmiyor.")
 
     if not profile.skills and not profile.target_job_titles and not profile.experience_level:

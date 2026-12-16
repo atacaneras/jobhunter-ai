@@ -14,6 +14,8 @@ from app.models.job_report import HiddenJob, JobReport
 from app.models.user import User
 from app.schemas.job import CoverLetterResponse, JobHideResponse, JobReportCreate, JobReportResponse, JobResponse, JobSearchResponse
 from app.models.profile import UserProfile
+from app.models.career import Education, WorkExperience
+from app.models.resume import Resume
 from app.models.application import Application
 from app.schemas.job import JobMatchResponse, JobMatchSearchResponse
 from app.services.job_matcher import (
@@ -402,9 +404,39 @@ def create_cover_letter(
         db.commit()
         db.refresh(profile)
 
+    experiences = (
+        db.query(WorkExperience)
+        .filter(WorkExperience.user_id == current_user.id)
+        .order_by(WorkExperience.sort_order.asc(), WorkExperience.created_at.desc())
+        .limit(3)
+        .all()
+    )
+    educations = (
+        db.query(Education)
+        .filter(Education.user_id == current_user.id)
+        .order_by(Education.sort_order.asc(), Education.created_at.desc())
+        .limit(2)
+        .all()
+    )
+    latest_resume = (
+        db.query(Resume)
+        .filter(Resume.user_id == current_user.id)
+        .order_by(Resume.created_at.desc())
+        .first()
+    )
+    resume_text = latest_resume.extracted_text if latest_resume else None
+
     match_data = calculate_job_match(profile, job)
     return CoverLetterResponse(
-        cover_letter=build_cover_letter(profile, job, match_data, language=language)
+        cover_letter=build_cover_letter(
+            profile,
+            job,
+            match_data,
+            language=language,
+            experiences=experiences,
+            educations=educations,
+            resume_text=resume_text,
+        )
     )
 
 

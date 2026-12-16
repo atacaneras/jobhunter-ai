@@ -343,6 +343,7 @@ export default function JobsTab() {
   const [reportError, setReportError] = useState("");
   const [minScore, setMinScore] = useState(urlState.minScore);
   const [sortBy, setSortBy] = useState<"score" | "newest">("score");
+  const [onlyNew, setOnlyNew] = useState(false);
   const [hideTracked, setHideTracked] = useState(urlState.hideTracked);
   const [visibleMatches, setVisibleMatches] = useState(JOB_RENDER_BATCH);
   const [visibleJobs, setVisibleJobs] = useState(JOB_RENDER_BATCH);
@@ -695,7 +696,7 @@ export default function JobsTab() {
             <div className="job-title-block">
               <CompanyAvatar company={job.company} large />
               <div>
-                <span className="eyebrow">{job.source}{(job as any).duplicate_count > 1 ? ` +${(job as any).duplicate_count - 1} kaynak` : ""}{!seenJobs[job.id] ? " · Yeni" : ""}</span>
+                <span className="eyebrow">{job.source}{(job as any).duplicate_count > 1 ? ` +${(job as any).duplicate_count - 1} kaynak` : ""}{!seenJobs[job.id] ? <span className="job-new-badge">Yeni</span> : null}</span>
                 <h2>{job.title}</h2>
                 <p>{job.company}</p>
               </div>
@@ -910,13 +911,16 @@ export default function JobsTab() {
           Tüm İlanlar
         </button>
       </div>
-          {jobsView === "matches" && (
-            <div className="jobs-sort-bar">
-              <span>Sırala:</span>
-              <button type="button" className={sortBy === "score" ? "active" : ""} onClick={() => { setSortBy("score"); void loadJobMatches(1, { sort: "score" }); }}>En yüksek eşleşme</button>
-              <button type="button" className={sortBy === "newest" ? "active" : ""} onClick={() => { setSortBy("newest"); void loadJobMatches(1, { sort: "newest" }); }}>En yeni</button>
-            </div>
-          )}
+          <div className="jobs-sort-bar">
+            {jobsView === "matches" && (
+              <>
+                <span>Sırala:</span>
+                <button type="button" className={sortBy === "score" ? "active" : ""} onClick={() => { setSortBy("score"); void loadJobMatches(1, { sort: "score" }); }}>En yüksek eşleşme</button>
+                <button type="button" className={sortBy === "newest" ? "active" : ""} onClick={() => { setSortBy("newest"); void loadJobMatches(1, { sort: "newest" }); }}>En yeni</button>
+              </>
+            )}
+            <button type="button" className={onlyNew ? "active" : ""} onClick={() => setOnlyNew((v) => !v)}>Sadece yeni</button>
+          </div>
         </div>
         <div className="jobs-toolbar-right">
           <button type="button" className="saved-search-toggle" onClick={() => setSavingSearchOpen((open) => !open)}>Aramayı kaydet</button>
@@ -1022,7 +1026,7 @@ export default function JobsTab() {
             </div>
           ) : (
             <div className="jobs-list">
-              {mergeDuplicateJobs(matchedJobs).slice(0, visibleMatches).map((job) => (
+              {mergeDuplicateJobs(matchedJobs).filter((j) => !onlyNew || !seenJobs[j.id]).slice(0, visibleMatches).map((job) => (
                 <article className="job-card match-job-card" key={job.id}>
                   <div className="job-card-header">
                     <div className="job-title-block">
@@ -1155,7 +1159,7 @@ export default function JobsTab() {
             </div>
           ) : (
             <div className="jobs-list">
-              {mergeDuplicateJobs(jobs).slice(0, visibleJobs).map((job) => (
+              {mergeDuplicateJobs(jobs).filter((j) => !onlyNew || !seenJobs[j.id]).slice(0, visibleJobs).map((job) => (
                 <article className="job-card" key={job.id}>
                   <div className="job-card-header">
                     <div className="job-title-block">
@@ -1165,7 +1169,7 @@ export default function JobsTab() {
                         <p>{job.company}</p>
                       </div>
                     </div>
-                    <span className="job-source">{job.source}{(job as any).duplicate_count > 1 ? ` +${(job as any).duplicate_count - 1} kaynak` : ""}{!seenJobs[job.id] ? " · Yeni" : ""}</span>
+                    <span className="job-source">{job.source}{(job as any).duplicate_count > 1 ? ` +${(job as any).duplicate_count - 1} kaynak` : ""}{!seenJobs[job.id] ? <span className="job-new-badge">Yeni</span> : null}</span>
                   </div>
                   <div className="job-meta">
                     {isNewJob(job) && <span className="new-badge">Yeni</span>}

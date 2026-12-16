@@ -215,6 +215,7 @@ def list_job_matches(
     page_size: int = Query(default=20, ge=1, le=100),
     min_score: int = Query(default=0, ge=0, le=100),
     hide_tracked: bool = Query(default=False),
+    sort: str = Query(default="score", pattern="^(score|newest)$"),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -222,7 +223,9 @@ def list_job_matches(
     if profile is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Profile not found.")
 
-    matched_jobs = _get_match_items(db, profile, current_user.id)
+    matched_jobs = list(_get_match_items(db, profile, current_user.id))
+    if sort == "newest":
+        matched_jobs.sort(key=lambda item: get_job_recency(item["job"]), reverse=True)
 
     if min_score > 0 or hide_tracked:
         tracked = _tracked_job_ids(db, current_user.id) if hide_tracked else set()

@@ -428,13 +428,14 @@ export default function JobsTab() {
     }
   }
 
-  async function loadJobMatches(page = 1, overrides?: { minScore?: number; hideTracked?: boolean }) {
+  async function loadJobMatches(page = 1, overrides?: { minScore?: number; hideTracked?: boolean; sort?: "score" | "newest" }) {
     const nextMin = overrides?.minScore ?? minScore;
     const nextHide = overrides?.hideTracked ?? hideTracked;
+    const nextSort = overrides?.sort ?? sortBy;
     setMatchesLoading(true);
     setMatchesError("");
     try {
-      const result = await getJobMatches(page, 10, { minScore: nextMin, hideTracked: nextHide });
+      const result = await getJobMatches(page, 10, { minScore: nextMin, hideTracked: nextHide, sort: nextSort });
       setMatchedJobs(result.items);
       setMatchesTotal(result.total);
       setMatchesPage(result.page);
@@ -881,8 +882,8 @@ export default function JobsTab() {
           {jobsView === "matches" && (
             <div className="jobs-sort-bar">
               <span>Sırala:</span>
-              <button type="button" className={sortBy === "score" ? "active" : ""} onClick={() => setSortBy("score")}>En yüksek eşleşme</button>
-              <button type="button" className={sortBy === "newest" ? "active" : ""} onClick={() => setSortBy("newest")}>En yeni</button>
+              <button type="button" className={sortBy === "score" ? "active" : ""} onClick={() => { setSortBy("score"); void loadJobMatches(1, { sort: "score" }); }}>En yüksek eşleşme</button>
+              <button type="button" className={sortBy === "newest" ? "active" : ""} onClick={() => { setSortBy("newest"); void loadJobMatches(1, { sort: "newest" }); }}>En yeni</button>
             </div>
           )}
         </div>
@@ -990,11 +991,7 @@ export default function JobsTab() {
             </div>
           ) : (
             <div className="jobs-list">
-              {mergeDuplicateJobs(
-              sortBy === "newest"
-                ? [...matchedJobs].sort((a,b)=> new Date(((b as any).published_at||b.created_at||0) as any).getTime() - new Date(((a as any).published_at||a.created_at||0) as any).getTime())
-                : matchedJobs
-            ).slice(0, visibleMatches).map((job) => (
+              {mergeDuplicateJobs(matchedJobs).slice(0, visibleMatches).map((job) => (
                 <article className="job-card match-job-card" key={job.id}>
                   <div className="job-card-header">
                     <div className="job-title-block">

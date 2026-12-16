@@ -503,7 +503,7 @@ export async function getSimilarJobs(jobId: string, limit = 4) {
 export async function getJobMatches(
   page = 1,
   pageSize = 10,
-  options?: { minScore?: number; hideTracked?: boolean }
+  options?: { minScore?: number; hideTracked?: boolean; sort?: "score" | "newest" }
 ) {
   const params = new URLSearchParams({
     page: String(page),

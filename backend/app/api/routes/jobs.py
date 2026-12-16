@@ -9,8 +9,9 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_current_user
 from app.core.database import get_db
 from app.models.job import Job
+from app.models.job_report import HiddenJob, JobReport
 from app.models.user import User
-from app.schemas.job import JobResponse, JobSearchResponse
+from app.schemas.job import JobHideResponse, JobReportCreate, JobReportResponse, JobResponse, JobSearchResponse
 from app.models.profile import UserProfile
 from app.models.application import Application
 from app.schemas.job import JobMatchResponse, JobMatchSearchResponse
@@ -42,7 +43,14 @@ def get_job_recency(job: Job) -> float:
     return published_at.timestamp()
 
 
-def _candidate_jobs(db: Session, profile: UserProfile) -> list[Job]:
+def _hidden_job_ids(db: Session, user_id: UUID) -> set[UUID]:
+    rows = db.query(HiddenJob.job_id).filter(HiddenJob.user_id == user_id).all()
+    return {job_id for (job_id,) in rows}
+
+
+def _candidate_jobs(
+    db: Session, profile: UserProfile, hidden_ids: set[UUID] | None = None
+) -> list[Job]:
     """Hızlı ucuz ön-skorlama ile en uygun MAX_MATCH_CANDIDATES ilanı seç.
 
     Tüm aktif ilanlar düz metin aramasıyla (C katmanında `in`) kabaca
@@ -50,7 +58,10 @@ def _candidate_jobs(db: Session, profile: UserProfile) -> list[Job]:
     Recency'ye göre kesmek eski yüksek eşleşmeli ilanları dışarıda
     bırakıyordu; bu yüzden sıralama puana göredir.
     """
-    jobs = db.query(Job).filter(Job.is_active.is_(True)).all()
+    jobs_query = db.query(Job).filter(Job.is_active.is_(True))
+    if hidden_ids:
+        jobs_query = jobs_query.filter(~Job.id.in_(hidden_ids))
+    jobs = jobs_query.all()
 
     skills = get_list(profile.skills)
     alias_terms = [get_skill_aliases(skill) for skill in skills]
@@ -118,7 +129,7 @@ def _dedupe_items(items: list[dict]) -> list[dict]:
 
 
 def _build_match_items(db: Session, profile: UserProfile, user_id: UUID) -> list[dict]:
-    jobs = _candidate_jobs(db, profile)
+    jobs = _candidate_jobs(db, profile, _hidden_job_ids(db, user_id))
     items = []
     for job in jobs:
         match_data = calculate_job_match(profile, job)
@@ -167,6 +178,9 @@ def list_jobs(
     current_user: User = Depends(get_current_user),
 ):
     query = db.query(Job).filter(Job.is_active.is_(True))
+    hidden_ids = _hidden_job_ids(db, current_user.id)
+    if hidden_ids:
+        query = query.filter(~Job.id.in_(hidden_ids))
 
     if search:
         term = f"%{search.strip()}%"
@@ -273,7 +287,7 @@ def get_similar_jobs(
     if job is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Job not found.")
 
-    cache_key = (str(job.id), limit)
+    cache_key = (str(job.id), limit, str(current_user.id))
     now = time.monotonic()
     cached = _SIMILAR_CACHE.get(cache_key)
     if cached and now - cached[0] < SIMILAR_CACHE_TTL_SECONDS:
@@ -282,11 +296,13 @@ def get_similar_jobs(
     base_skills = {normalize(skill) for skill in get_list(job.skills)}
     base_title_words = set(normalize(job.title).split())
 
-    candidates = (
-        db.query(Job)
-        .filter(Job.is_active.is_(True), Job.id != job.id)
-        .all()
+    candidates_query = db.query(Job).filter(
+        Job.is_active.is_(True), Job.id != job.id
     )
+    hidden_ids = _hidden_job_ids(db, current_user.id)
+    if hidden_ids:
+        candidates_query = candidates_query.filter(~Job.id.in_(hidden_ids))
+    candidates = candidates_query.all()
 
     scored = []
     for candidate in candidates:
@@ -334,3 +350,52 @@ def get_job(
     if job is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Job not found.")
     return job
+
+
+@router.post(
+    "/{job_id}/report",
+    response_model=JobReportResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def report_job(
+    job_id: UUID,
+    payload: JobReportCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    job = db.query(Job).filter(Job.id == job_id, Job.is_active.is_(True)).first()
+    if job is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Job not found.")
+
+    report = JobReport(
+        job_id=job.id,
+        user_id=current_user.id,
+        reason=payload.reason,
+        detail=payload.detail.strip() if payload.detail else None,
+        status="open",
+    )
+    db.add(report)
+    db.commit()
+    db.refresh(report)
+    return report
+
+
+@router.post("/{job_id}/hide", response_model=JobHideResponse)
+def hide_job(
+    job_id: UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    job = db.query(Job).filter(Job.id == job_id, Job.is_active.is_(True)).first()
+    if job is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Job not found.")
+
+    existing = (
+        db.query(HiddenJob)
+        .filter(HiddenJob.user_id == current_user.id, HiddenJob.job_id == job.id)
+        .first()
+    )
+    if existing is None:
+        db.add(HiddenJob(user_id=current_user.id, job_id=job.id))
+        db.commit()
+    return JobHideResponse(hidden=True)

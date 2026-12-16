@@ -8,6 +8,7 @@ from app.models.job import Job
 from app.models.source_sync import SourceSyncState
 from app.models.source_sync_event import SourceSyncEvent
 from app.models.application import Application, ApplicationEvent
+from app.models.job_report import HiddenJob, JobReport
 
 __all__ = [
     "Base",
@@ -23,4 +24,6 @@ __all__ = [
     "SourceSyncEvent",
     "Application",
     "ApplicationEvent",
+    "JobReport",
+    "HiddenJob",
 ]

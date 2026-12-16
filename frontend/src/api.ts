@@ -627,6 +627,70 @@ export async function purgePassiveJobs(days = 30) {
   );
 }
 
+export type JobReportReason =
+  | "broken_link"
+  | "duplicate"
+  | "irrelevant"
+  | "spam"
+  | "other";
+
+export interface JobReportResponse {
+  id: string;
+  job_id: string;
+  reason: string;
+  detail: string | null;
+  status: string;
+  created_at: string;
+}
+
+export async function reportJob(
+  jobId: string,
+  reason: JobReportReason,
+  detail?: string
+) {
+  return request<JobReportResponse>(
+    `/jobs/${jobId}/report`,
+    { method: "POST", body: JSON.stringify({ reason, detail: detail || null }) },
+    true
+  );
+}
+
+export async function hideJob(jobId: string) {
+  return request<{ hidden: boolean }>(`/jobs/${jobId}/hide`, { method: "POST" }, true);
+}
+
+export interface AdminJobReport {
+  id: string;
+  job_id: string;
+  job_title: string;
+  company: string;
+  reporter_email: string;
+  reason: string;
+  detail: string | null;
+  status: string;
+  created_at: string;
+}
+
+export async function getAdminReports(status = "open") {
+  return request<AdminJobReport[]>(`/admin/reports?status=${status}`, {}, true);
+}
+
+export async function resolveReport(id: string, action: "dismiss" | "deactivate") {
+  return request<AdminJobReport>(
+    `/admin/reports/${id}/resolve`,
+    { method: "POST", body: JSON.stringify({ action }) },
+    true
+  );
+}
+
+export async function deactivateJob(jobId: string) {
+  return request<{ job_id: string; is_active: boolean }>(
+    `/admin/jobs/${jobId}/deactivate`,
+    { method: "POST" },
+    true
+  );
+}
+
 export async function getAdminSources() {
   return request<SourceListResponse>("/admin/sources", {}, true);
 }

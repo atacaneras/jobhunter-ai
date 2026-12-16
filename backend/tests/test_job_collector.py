@@ -253,3 +253,41 @@ def test_full_sync_deactivates_stale_snapshot_jobs(db_session, monkeypatch):
     db_session.refresh(recent)
     assert stale.is_active is False
     assert recent.is_active is True
+
+
+def test_cross_source_duplicate_detection(db_session):
+    existing = Job(
+        source="remoteok",
+        source_job_id="x1",
+        title="Backend Developer",
+        company="Example Co",
+        location="Worldwide",
+        work_mode="remote",
+        application_url="https://example.com/a",
+        is_active=True,
+    )
+    db_session.add(existing)
+    db_session.commit()
+
+    same_remote = {
+        "source": "remotive",
+        "company": "Example Co.",
+        "title": "backend developer",
+        "work_mode": "remote",
+        "location": "Remote, EU",
+    }
+    assert collector.find_cross_source_duplicate([existing], same_remote) is existing
+
+    # Ayni unvan ama ofis isi ve farkli konum: mukerrer sayilmaz.
+    different_city = {
+        "source": "greenhouse",
+        "company": "Example Co",
+        "title": "Backend Developer",
+        "work_mode": "onsite",
+        "location": "Berlin, Germany",
+    }
+    assert collector.find_cross_source_duplicate([existing], different_city) is None
+
+    # Ayni kaynak mukerrer sayilmaz.
+    same_source = dict(same_remote, source="remoteok")
+    assert collector.find_cross_source_duplicate([existing], same_source) is None

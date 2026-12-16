@@ -6,6 +6,7 @@ from app.models.job import Job
 from app.models.source_sync import SourceSyncState
 from app.models.source_sync_event import SourceSyncEvent
 from app.services.job_sources.arbeitnow import ArbeitnowSource
+from app.services.job_sources.ashby import AshbySource
 from app.services.job_sources.himalayas import HimalayasSource
 from app.services.job_sources.jobicy import JobicySource
 from app.services.job_sources.remoteok import RemoteOKSource
@@ -13,6 +14,7 @@ from app.services.job_sources.remotive import RemotiveSource
 from app.services.job_sources.weworkremotely import WeWorkRemotelySource
 from app.services.job_sources.workingnomads import WorkingNomadsSource
 from app.services.job_sources.base import JobSource
+from app.services.job_matcher import normalize
 
 EVENT_RETENTION_DAYS = 30
 
@@ -26,11 +28,50 @@ def get_sources() -> list[JobSource]:
         WeWorkRemotelySource(),
         RemotiveSource(),
         WorkingNomadsSource(),
+        AshbySource(),
     ]
 
 
 def get_source_names() -> list[str]:
     return [source.name for source in get_sources()]
+
+
+def _dedupe_norm(value: str | None) -> str:
+    text = normalize(value or "")
+    text = "".join(char if char.isalnum() or char == " " else " " for char in text)
+    return " ".join(text.split())
+
+
+def find_cross_source_duplicate(existing: list[Job], data: dict) -> Job | None:
+    """Ayni ilan baska kaynaktan geldiyse mevcut kaydi dondurur.
+
+    Eslesme: normalize edilmis (sirket, baslik) ayni ve
+    (ikisi de remote) ya da konumlar da ayni olmali. Boylece ayni
+    unvanli farkli sehirdeki gercek farkli ilanlar birlestirilmez.
+    """
+    norm_company = _dedupe_norm(data.get("company") or "")
+    norm_title = _dedupe_norm(data.get("title") or "")
+
+    if not norm_company or not norm_title:
+        return None
+
+    work_mode = (data.get("work_mode") or "").casefold()
+    norm_location = _dedupe_norm(data.get("location") or "")
+
+    for job in existing:
+        if job.source == data.get("source"):
+            continue
+        if _dedupe_norm(job.company or "") != norm_company:
+            continue
+        if _dedupe_norm(job.title or "") != norm_title:
+            continue
+        job_work_mode = (job.work_mode or "").casefold()
+        if work_mode == "remote" and job_work_mode == "remote":
+            return job
+        if norm_location and _dedupe_norm(job.location or "") == norm_location:
+            return job
+
+    return None
 
 
 def _get_or_create_state(db: Session, source_name: str) -> SourceSyncState:
@@ -126,6 +167,8 @@ async def collect_jobs(
     created_count = 0
     updated_count = 0
     missing_count = 0
+    duplicate_count = 0
+    active_jobs_cache: list[Job] | None = None
     failed_sources = []
 
     sources = get_sources()
@@ -245,13 +288,22 @@ async def collect_jobs(
                     existing_job.is_active = True
                     updated_count += 1
                 else:
-                    db.add(
-                        Job(
-                            **data,
-                            last_seen_at=now,
-                            missing_count=0,
+                    if active_jobs_cache is None:
+                        active_jobs_cache = (
+                            db.query(Job).filter(Job.is_active.is_(True)).all()
                         )
+
+                    if find_cross_source_duplicate(active_jobs_cache, data) is not None:
+                        duplicate_count += 1
+                        continue
+
+                    new_job = Job(
+                        **data,
+                        last_seen_at=now,
+                        missing_count=0,
                     )
+                    db.add(new_job)
+                    active_jobs_cache.append(new_job)
                     created_count += 1
 
             if source_full_sync:
@@ -316,5 +368,6 @@ async def collect_jobs(
         "created": created_count,
         "updated": updated_count,
         "missing": missing_count,
+        "duplicates": duplicate_count,
         "failed_sources": failed_sources,
     }

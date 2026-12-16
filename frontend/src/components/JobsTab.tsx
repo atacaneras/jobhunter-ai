@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import {
   getApplications,
   getJobMatches,
   getJobs,
   getSimilarJobs,
+  hideJob,
+  reportJob,
   saveApplication,
 } from "../api";
 import type {
@@ -11,6 +13,7 @@ import type {
   ApplicationStatus,
   Job,
   JobMatch,
+  JobReportReason,
   JobSearchParams,
 } from "../api";
 import "./JobsPerf.css";
@@ -267,6 +270,11 @@ export default function JobsTab() {
   const [similarJobs, setSimilarJobs] = useState<Job[]>([]);
   const [similarLoading, setSimilarLoading] = useState(false);
   const [copiedJobId, setCopiedJobId] = useState<string | null>(null);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportReason, setReportReason] = useState<JobReportReason>("broken_link");
+  const [reportDetail, setReportDetail] = useState("");
+  const [reportBusy, setReportBusy] = useState(false);
+  const [reportError, setReportError] = useState("");
   const [minScore, setMinScore] = useState(urlState.minScore);
   const [hideTracked, setHideTracked] = useState(urlState.hideTracked);
   const [visibleMatches, setVisibleMatches] = useState(JOB_RENDER_BATCH);
@@ -421,6 +429,40 @@ export default function JobsTab() {
     }
   }
 
+  async function handleHideJob(job: Job) {
+    try {
+      await hideJob(job.id);
+      setJobs((previous) => previous.filter((item) => item.id !== job.id));
+      setMatchedJobs((previous) => previous.filter((item) => item.id !== job.id));
+      setSelectedJob(null);
+      setApplicationMessage("İlan gizlendi. Bir daha listede görünmeyecek.");
+    } catch {
+      setApplicationMessage("İlan gizlenemedi.");
+    }
+  }
+
+  async function handleReportSubmit(event: FormEvent, job: Job) {
+    event.preventDefault();
+    setReportBusy(true);
+    setReportError("");
+    try {
+      await reportJob(job.id, reportReason, reportDetail.trim() || undefined);
+      setReportOpen(false);
+      setReportDetail("");
+      setApplicationMessage("Bildirimin alındı. Teşekkürler.");
+    } catch (err) {
+      setReportError(err instanceof Error ? err.message : "Bildirim gönderilemedi.");
+    } finally {
+      setReportBusy(false);
+    }
+  }
+
+  useEffect(() => {
+    setReportOpen(false);
+    setReportDetail("");
+    setReportError("");
+  }, [selectedJob]);
+
   useEffect(() => {
     if (!selectedJob) {
       setSimilarJobs([]);
@@ -547,7 +589,44 @@ export default function JobsTab() {
             )}
           </div>
 
+          {reportOpen && (
+            <form className="job-report-form" onSubmit={(event) => void handleReportSubmit(event, job)}>
+              <label htmlFor="job-report-reason">Bildirim nedeni</label>
+              <select
+                id="job-report-reason"
+                value={reportReason}
+                onChange={(event) => setReportReason(event.target.value as JobReportReason)}
+                disabled={reportBusy}
+              >
+                <option value="broken_link">Bağlantı çalışmıyor</option>
+                <option value="duplicate">Mükerrer ilan</option>
+                <option value="irrelevant">Alakasız ilan</option>
+                <option value="spam">Spam / dolandırıcılık</option>
+                <option value="other">Diğer</option>
+              </select>
+              <textarea
+                value={reportDetail}
+                onChange={(event) => setReportDetail(event.target.value)}
+                maxLength={1000}
+                rows={3}
+                placeholder="İstersen kısaca açıkla (isteğe bağlı)"
+                disabled={reportBusy}
+              />
+              {reportError && <div className="message error">{reportError}</div>}
+              <div className="job-report-actions">
+                <button type="submit" className="job-report-submit" disabled={reportBusy}>
+                  {reportBusy ? "Gönderiliyor..." : "Bildirimi gönder"}
+                </button>
+                <button type="button" className="job-report-cancel" onClick={() => setReportOpen(false)} disabled={reportBusy}>
+                  Vazgeç
+                </button>
+              </div>
+            </form>
+          )}
+
           <div className="job-modal-footer">
+            <button type="button" className="job-detail-button job-copy-button" onClick={() => void handleHideJob(job)}>Gizle</button>
+            <button type="button" className="job-detail-button job-copy-button" onClick={() => setReportOpen((open) => !open)}>Bildir</button>
             <button type="button" className="job-detail-button job-copy-button" onClick={() => void handleCopyLink(job)}>{copiedJobId === job.id ? "Kopyalandı ✓" : "Linki kopyala"}</button>
             <span className="job-actions-inline">{renderApplicationActions(job)}</span>
             <a href={job.application_url} target="_blank" rel="noopener noreferrer" className="job-apply-link">İlana git →</a>
@@ -720,6 +799,7 @@ export default function JobsTab() {
               <option value="weworkremotely">We Work Remotely</option>
               <option value="remotive">Remotive</option>
               <option value="workingnomads">Working Nomads</option>
+              <option value="ashby">Ashby</option>
             </select>
             <button type="button" onClick={() => void loadJobs(1)} disabled={jobsLoading}>{jobsLoading ? "Yükleniyor..." : "İlanları ara"}</button>
             <button type="button" className="jobs-share-button" onClick={() => void handleCopySearchLink()}>{searchCopied ? "Bağlantı kopyalandı ✓" : "Bağlantıyı kopyala"}</button>

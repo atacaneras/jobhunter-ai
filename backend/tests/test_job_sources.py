@@ -2,6 +2,7 @@ import asyncio
 
 import httpx
 
+from app.services.job_sources.ashby import AshbySource
 from app.services.job_sources.himalayas import HimalayasSource
 from app.services.job_sources.jobicy import JobicySource
 from app.services.job_sources.remoteok import RemoteOKSource
@@ -388,3 +389,67 @@ def test_workingnomads_parses_jobs_and_filters():
     assert job.description == "Build apps"
     assert "vue" in job.skills
     assert "Development" in job.skills
+
+
+def test_ashby_parses_boards_and_classifies_work_place():
+    def handler(request):
+        if "/job-board/linear" in str(request.url):
+            return httpx.Response(200, json={
+                "jobs": [
+                    {
+                        "id": "job-1",
+                        "title": "Software Engineer",
+                        "department": "Engineering",
+                        "employmentType": "FullTime",
+                        "location": "Europe",
+                        "secondaryLocations": [{"name": "Germany"}],
+                        "publishedAt": "2026-12-01T10:00:00.000Z",
+                        "isListed": True,
+                        "isRemote": True,
+                        "workplaceType": "Remote",
+                        "applyUrl": "https://jobs.ashbyhq.com/linear/job-1/application",
+                        "jobUrl": "https://jobs.ashbyhq.com/linear/job-1",
+                        "descriptionHtml": "<p>Build <b>product</b></p>",
+                    },
+                    {
+                        "id": "job-2",
+                        "title": "Designer",
+                        "department": "Design",
+                        "employmentType": "FullTime",
+                        "location": "San Francisco, CA",
+                        "publishedAt": "2026-12-02T10:00:00.000Z",
+                        "isListed": True,
+                        "isRemote": False,
+                        "workplaceType": "On-site",
+                        "applyUrl": "https://jobs.ashbyhq.com/linear/job-2/application",
+                        "descriptionHtml": "<p>Design</p>",
+                    },
+                    {
+                        "id": "job-3",
+                        "title": "Hidden Role",
+                        "isListed": False,
+                        "applyUrl": "https://jobs.ashbyhq.com/linear/job-3/application",
+                    },
+                ]
+            })
+        return httpx.Response(404, json={})
+
+    source = AshbySource(
+        client=build_client(handler),
+        boards=["linear", "closedboard"],
+    )
+
+    result = asyncio.run(source.search(query="", max_pages=1))
+
+    assert len(result.jobs) == 2
+    by_title = {job.title: job for job in result.jobs}
+    remote = by_title["Software Engineer"]
+    assert remote.source == "ashby"
+    assert remote.company == "Linear"
+    assert remote.work_mode == "remote"
+    assert remote.employment_type == "Full-time"
+    assert remote.location == "Europe, Germany"
+    assert remote.description == "Build product"
+    assert remote.skills == ["Engineering"]
+    assert by_title["Designer"].work_mode == "onsite"
+    assert by_title["Designer"].location == "San Francisco, CA"

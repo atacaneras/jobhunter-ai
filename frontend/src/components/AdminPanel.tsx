@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   getAdminDailyJobs,
+  getAdminReports,
   getAdminSources,
   getCollectionTaskStatus,
   getSourceEvents,
   purgePassiveJobs,
+  resolveReport,
   triggerJobCollection,
   triggerSourceSync,
 } from "../api";
-import type { DailyJobCount, SourceStatus, SourceSyncEvent } from "../api";
+import type { AdminJobReport, DailyJobCount, SourceStatus, SourceSyncEvent } from "../api";
 
 function formatDate(value: string | null) {
   if (!value) return "—";
@@ -19,6 +21,21 @@ function formatDuration(ms: number | null) {
   if (ms === null || ms === undefined) return "—";
   if (ms < 1000) return `${ms} ms`;
   return `${(ms / 1000).toFixed(1)} sn`;
+}
+
+function reportReasonLabel(reason: string) {
+  switch (reason) {
+    case "broken_link":
+      return "Bağlantı çalışmıyor";
+    case "duplicate":
+      return "Mükerrer ilan";
+    case "irrelevant":
+      return "Alakasız ilan";
+    case "spam":
+      return "Spam / dolandırıcılık";
+    default:
+      return "Diğer";
+  }
 }
 
 function statusLabel(status: string | null) {
@@ -63,6 +80,8 @@ export default function AdminPanel() {
   const [syncingSource, setSyncingSource] = useState<string | null>(null);
   const [dailyCounts, setDailyCounts] = useState<DailyJobCount[]>([]);
   const [purging, setPurging] = useState(false);
+  const [reports, setReports] = useState<AdminJobReport[]>([]);
+  const [resolvingId, setResolvingId] = useState<string | null>(null);
 
   const loadDailyJobs = useCallback(async () => {
     try {
@@ -92,6 +111,37 @@ export default function AdminPanel() {
   useEffect(() => {
     void loadSources();
   }, [loadSources]);
+
+  const loadReports = useCallback(async () => {
+    try {
+      setReports(await getAdminReports("open"));
+    } catch {
+      // Bildirimler yuklenemezse panelin kalani gosterilir.
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadReports();
+  }, [loadReports]);
+
+  async function handleResolve(report: AdminJobReport, action: "dismiss" | "deactivate") {
+    setResolvingId(report.id);
+    setError("");
+    try {
+      await resolveReport(report.id, action);
+      await loadReports();
+      if (action === "deactivate") {
+        await loadSources();
+        setSuccess("İlan pasife alındı.");
+      } else {
+        setSuccess("Bildirim kapatıldı.");
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Bildirim işlenemedi.");
+    } finally {
+      setResolvingId(null);
+    }
+  }
 
   useEffect(() => {
     if (!taskId) return;
@@ -299,6 +349,48 @@ export default function AdminPanel() {
           </div>
         </section>
       )}
+
+      <section className="admin-chart-card admin-reports-card">
+        <div className="admin-chart-head">
+          <h2>İlan bildirimleri</h2>
+        </div>
+        {reports.length === 0 ? (
+          <p className="admin-reports-empty">Bekleyen bildirim yok.</p>
+        ) : (
+          <ul className="admin-reports-list">
+            {reports.map((report) => (
+              <li key={report.id} className="admin-report-row">
+                <div className="admin-report-main">
+                  <strong>{report.job_title}</strong>
+                  <span>
+                    {report.company} · {reportReasonLabel(report.reason)} ·{" "}
+                    {report.reporter_email} · {formatDate(report.created_at)}
+                  </span>
+                  {report.detail && <p>{report.detail}</p>}
+                </div>
+                <div className="admin-report-actions">
+                  <button
+                    type="button"
+                    className="admin-secondary-button danger"
+                    disabled={resolvingId === report.id}
+                    onClick={() => void handleResolve(report, "deactivate")}
+                  >
+                    İşi pasife al
+                  </button>
+                  <button
+                    type="button"
+                    className="admin-secondary-button"
+                    disabled={resolvingId === report.id}
+                    onClick={() => void handleResolve(report, "dismiss")}
+                  >
+                    Kapat
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       {loading && sources.length === 0 ? (
         <div className="profile-loading">

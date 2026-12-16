@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, HttpUrl
@@ -89,3 +90,42 @@ class JobMatchSearchResponse(BaseModel):
     page: int
     page_size: int
     total_pages: int
+
+
+ReportReason = Literal["broken_link", "duplicate", "irrelevant", "spam", "other"]
+
+
+class JobReportCreate(BaseModel):
+    reason: ReportReason
+    detail: str | None = Field(default=None, max_length=1000)
+
+
+class JobReportResponse(BaseModel):
+    id: UUID
+    job_id: UUID
+    reason: str
+    detail: str | None
+    status: str
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class JobHideResponse(BaseModel):
+    hidden: bool
+
+
+class AdminJobReportResponse(BaseModel):
+    id: UUID
+    job_id: UUID
+    job_title: str
+    company: str
+    reporter_email: str
+    reason: str
+    detail: str | None
+    status: str
+    created_at: datetime
+
+
+class ReportResolveRequest(BaseModel):
+    action: Literal["dismiss", "deactivate"]

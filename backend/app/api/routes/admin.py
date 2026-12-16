@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta, timezone
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import func
@@ -7,14 +8,17 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_current_admin
 from app.core.database import get_db
 from app.models.job import Job
+from app.models.job_report import JobReport
 from app.models.source_sync import SourceSyncState
 from app.models.source_sync_event import SourceSyncEvent
+from app.models.user import User
 from app.schemas.admin import (
     DailyJobCountResponse,
     SourceListResponse,
     SourceStatusResponse,
     SourceSyncEventResponse,
 )
+from app.schemas.job import AdminJobReportResponse, ReportResolveRequest
 from app.services.job_collector import get_source_names
 from app.tasks.job_tasks import collect_jobs_task
 
@@ -216,3 +220,88 @@ def purge_passive_jobs(
     db.commit()
 
     return {"deleted": deleted, "days": days}
+
+
+@router.get("/reports", response_model=list[AdminJobReportResponse])
+def list_reports(
+    status_filter: str = Query(default="open", alias="status"),
+    db: Session = Depends(get_db),
+    current_admin=Depends(get_current_admin),
+):
+    query = db.query(JobReport)
+    if status_filter != "all":
+        query = query.filter(JobReport.status == status_filter)
+
+    reports = query.order_by(JobReport.created_at.desc()).limit(100).all()
+    result = []
+    for report in reports:
+        job = db.query(Job).filter(Job.id == report.job_id).first()
+        reporter = db.query(User).filter(User.id == report.user_id).first()
+        result.append(
+            AdminJobReportResponse(
+                id=report.id,
+                job_id=report.job_id,
+                job_title=job.title if job else "(silinmis ilan)",
+                company=job.company if job else "-",
+                reporter_email=reporter.email if reporter else "-",
+                reason=report.reason,
+                detail=report.detail,
+                status=report.status,
+                created_at=report.created_at,
+            )
+        )
+    return result
+
+
+@router.post("/reports/{report_id}/resolve", response_model=AdminJobReportResponse)
+def resolve_report(
+    report_id: UUID,
+    payload: ReportResolveRequest,
+    db: Session = Depends(get_db),
+    current_admin=Depends(get_current_admin),
+):
+    report = (
+        db.query(JobReport).filter(JobReport.id == report_id).first()
+    )
+    if report is None:
+        raise HTTPException(status_code=404, detail="Report not found.")
+
+    if payload.action == "deactivate":
+        job = db.query(Job).filter(Job.id == report.job_id).first()
+        if job is not None:
+            job.is_active = False
+        report.status = "actioned"
+    else:
+        report.status = "dismissed"
+
+    db.commit()
+    db.refresh(report)
+
+    job = db.query(Job).filter(Job.id == report.job_id).first()
+    reporter = db.query(User).filter(User.id == report.user_id).first()
+    return AdminJobReportResponse(
+        id=report.id,
+        job_id=report.job_id,
+        job_title=job.title if job else "(silinmis ilan)",
+        company=job.company if job else "-",
+        reporter_email=reporter.email if reporter else "-",
+        reason=report.reason,
+        detail=report.detail,
+        status=report.status,
+        created_at=report.created_at,
+    )
+
+
+@router.post("/jobs/{job_id}/deactivate")
+def deactivate_job(
+    job_id: UUID,
+    db: Session = Depends(get_db),
+    current_admin=Depends(get_current_admin),
+):
+    job = db.query(Job).filter(Job.id == job_id).first()
+    if job is None:
+        raise HTTPException(status_code=404, detail="Job not found.")
+
+    job.is_active = False
+    db.commit()
+    return {"job_id": str(job.id), "is_active": False}

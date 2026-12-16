@@ -1,8 +1,15 @@
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.security import create_access_token, hash_password
 from app.models.user import User
+
+
+@pytest.fixture(autouse=True)
+def _upload_tmp_dir(tmp_path, monkeypatch):
+    monkeypatch.setattr(settings, "upload_dir", str(tmp_path))
 
 
 def _pdf_bytes(text: str) -> bytes:

@@ -39,10 +39,10 @@ IMPORTANT RULES:
 - Estimate total experience only when dates provide enough evidence.
 - If dates overlap, do not double-count overlapping periods.
 - Put uncertain or missing information in missing_or_unclear_information.
-- Write ALL free-text values in Turkish (Turkce): professional_summary,
-  every item in missing_or_unclear_information, and every description
-  sentence of work experience. Keep proper names, company names and job
-  titles as they appear in the CV.
+- Write free-text values in the same language as the CV.
+  If the CV is mostly English, write in English. If mostly Turkish, write in Turkish.
+  Do not translate the CV into another language.
+  Keep proper names, company names, job titles, and skill names as they appear in the CV.
 - Return valid JSON only.
 
 Expected JSON structure:

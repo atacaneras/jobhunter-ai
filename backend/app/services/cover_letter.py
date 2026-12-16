@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
+import logging
+
 from app.models.job import Job
 from app.models.profile import UserProfile
+
+logger = logging.getLogger(__name__)
 
 
 def _clean_text(value: str | None, limit: int = 500) -> str:
@@ -35,6 +39,46 @@ def _looks_turkish(text: str) -> bool:
         " yönet", " universite", " üniversite", " lisans", " muhendis", " mühend",
     )
     return sum(1 for marker in markers if marker in lowered) >= 2
+
+
+def _needs_translation(text: str, target_language: str) -> bool:
+    if not text or len(text.split()) < 4:
+        return False
+    is_tr = _looks_turkish(text)
+    if target_language == "en":
+        return is_tr
+    return not is_tr
+
+
+def _translate_text(text: str, target_language: str) -> str | None:
+    """Serbest metni hedef dile cevirir; basarisiz olursa None doner."""
+    if not text.strip():
+        return None
+    try:
+        from google import genai
+
+        from app.core.config import settings
+
+        if not settings.gemini_api_key:
+            return None
+
+        client = genai.Client(api_key=settings.gemini_api_key)
+        target = "English" if target_language == "en" else "Turkish"
+        prompt = (
+            f"Translate the following professional profile text to {target}. "
+            "Keep proper names, company names, product names, technologies, and certifications unchanged. "
+            "Return only the translated text, no quotes, no explanation.\n\n"
+            f"TEXT:\n{text[:2000]}"
+        )
+        response = client.models.generate_content(
+            model="gemini-2.5-flash",
+            contents=prompt,
+        )
+        translated = (response.text or "").strip()
+        return translated or None
+    except Exception:
+        logger.warning("Cover letter translation failed", exc_info=True)
+        return None
 
 
 def _latest_experience_line(experiences: list | None) -> str:
@@ -89,24 +133,19 @@ def build_cover_letter(
     if not summary and resume_text:
         cv_background = _clean_text(resume_text, 350)
 
-    # Dil karismasin: secilen dile uymayan serbest metni ekleme.
+    # Dil karismasin: secilen dile uymayan serbest metni once cevir, olmazsa dusur.
+    if _needs_translation(summary, language):
+        translated = _translate_text(summary, language)
+        summary = translated if translated else ""
+    if _needs_translation(cv_background, language):
+        translated = _translate_text(cv_background, language)
+        cv_background = translated if translated else ""
+
     if language == "en":
-        if _looks_turkish(summary):
-            summary = ""
-        if _looks_turkish(cv_background):
-            cv_background = ""
         if _looks_turkish(headline) and len(headline.split()) > 2:
-            headline = ""
-        if _looks_turkish(latest_role):
-            latest_role = ""
-        if _looks_turkish(latest_edu):
-            latest_edu = ""
-    else:
-        # TR seciliyken acikca Ingilizce gorunen uzun ozetleri ekleme.
-        if summary and not _looks_turkish(summary) and len(summary.split()) > 12:
-            summary = ""
-        if cv_background and not _looks_turkish(cv_background) and len(cv_background.split()) > 12:
-            cv_background = ""
+            translated = _translate_text(headline, "en")
+            headline = translated if translated else ""
+    # Rol/egitim/sirket adlari cevrilmez; karisik gorunurse oldugu gibi birakilir.
 
     if language == "en":
         return _build_english(

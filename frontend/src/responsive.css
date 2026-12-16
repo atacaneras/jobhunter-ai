@@ -1185,3 +1185,177 @@ button {
 .application-timeline span { color:#6f6a61; font-size:13px; }
 
 .match-suggestions.why-low li { color:#7a5a1a; }
+/* --- Global button polish (unify look) ----------------------------------- */
+:where(.submit-button,.save-profile-button,.analyze-button,.resume-upload-button,.job-detail-button,.job-save-button,.job-applied-button,.application-save-button,.application-delete-button,.csv-export-button,.jobs-share-button,.admin-secondary-button,.admin-history-button,.saved-search-toggle,.add-tag-button,.security-button,.logout-button,.forgot-link) {
+  font-family: inherit;
+}
+:where(.add-tag-button,.csv-export-button,.jobs-share-button,.admin-secondary-button,.admin-history-button,.saved-search-toggle,.application-save-button,.job-detail-button,.job-save-button,.job-applied-button,.resume-upload-button,.analyze-button,.security-button) {
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 10px;
+  border: 1px solid #d8ddd6;
+  background: #fff;
+  color: #14213d;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: background-color .16s ease, border-color .16s ease, color .16s ease, box-shadow .16s ease;
+  box-shadow: none;
+}
+:where(.add-tag-button,.csv-export-button,.jobs-share-button,.admin-secondary-button,.admin-history-button,.saved-search-toggle,.application-save-button,.job-detail-button,.job-save-button,.resume-upload-button,.security-button):hover:not(:disabled) {
+  border-color: #b9c7c2;
+  background: #f7faf9;
+  color: #14213d;
+}
+:where(.add-tag-button,.csv-export-button,.jobs-share-button,.admin-secondary-button,.admin-history-button,.saved-search-toggle,.application-save-button,.job-detail-button,.job-save-button,.resume-upload-button,.security-button):focus-visible,
+.saved-search-chip > button:focus-visible,
+.notifications-bell:focus-visible {
+  outline: 2px solid rgba(15,118,110,.18);
+  outline-offset: 2px;
+}
+
+/* Primary actions */
+:where(.save-profile-button,.analyze-button) {
+  min-height: 42px;
+  padding: 0 20px;
+  border-radius: 10px;
+  border: 1px solid #14213d;
+  background: #14213d;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+:where(.save-profile-button,.analyze-button):hover:not(:disabled) { background:#1d2f52; border-color:#1d2f52; }
+
+/* Secondary / ghost-like controls */
+:where(.csv-export-button,.jobs-share-button,.admin-secondary-button,.admin-history-button,.saved-search-toggle,.security-button) {
+  background: #fff;
+  color: #2f3f57;
+  border-color: #d7ddd8;
+}
+.admin-secondary-button.danger, .security-button.danger {
+  color:#b42318;
+  border-color:#efcfcc;
+  background:#fff;
+}
+.admin-secondary-button.danger:hover:not(:disabled), .security-button.danger:hover:not(:disabled) {
+  background:#fdf5f4;
+  border-color:#e7b9b5;
+  color:#a61f16;
+}
+
+/* Job/application small actions */
+.job-detail-button, .application-save-button, .job-save-button, .job-applied-button {
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: 10px;
+  font-size: 13px;
+}
+.job-save-button { background:#fff; }
+.job-applied-button { background:#ecf7f3; border-color:#b9ddd1; color:#0f766e; }
+
+/* Saved search chips/buttons */
+.saved-search-toggle { background:#fff; border-style:dashed; border-color:#cfd8d4; color:#34445d; }
+.saved-search-toggle:hover:not(:disabled) { border-style:solid; }
+.saved-search-chip { height: 36px; padding-left: 4px; border-radius: 999px; border:1px solid #dbe3df; background:#f6f8f7; }
+.saved-search-chip > button:first-child { color:#22314f; font-weight:600; font-size:13px; }
+.saved-search-chip > button { min-height: unset; display:inline-flex; align-items:center; justify-content:center; border-radius:999px; }
+.saved-search-chip > button[aria-label$="ayarlarý"] { color:#5f6f85; font-size:15px; padding:0 6px; }
+.saved-search-chip > button[aria-label$="sil"] { color:#8a93a5; font-size:16px; padding:0 10px 0 4px; }
+.saved-search-chip > button[aria-label$="ayarlarý"]:hover { color:#14213d; background:rgba(20,33,61,.05); }
+.saved-search-chip > button[aria-label$="sil"]:hover { color:#b42318; background:rgba(180,35,24,.06); }
+
+/* Resume upload aligns with primary/secondary system */
+.resume-upload-button { background:#fff; border:1px dashed #c8d5d0; color:#22314f; }
+.resume-upload-button:hover { background:#f7faf9; border-color:#8fb7ad; }
+
+/* Make small action rows wrap nicely */
+.admin-actions { gap: 10px; flex-wrap: wrap; }
+.admin-actions button { white-space: nowrap; }
+
+/* Disabled state */
+:where(button,.resume-upload-button):disabled { opacity:.58; cursor:not-allowed; box-shadow:none; }
+.admin-primary-button {
+  min-height: 40px; padding: 0 18px; border-radius: 10px;
+  border: 1px solid #14213d; background: #14213d; color: #fff;
+  font-size: 14px; font-weight: 600; font-family: inherit;
+  display:inline-flex; align-items:center; justify-content:center; cursor:pointer;
+}
+.admin-primary-button:hover:not(:disabled) { background:#1d2f52; border-color:#1d2f52; }
+.admin-primary-button:disabled { opacity:.58; cursor:not-allowed; }
+
+.saved-search-form button {
+  min-height: 38px; padding: 0 14px; border-radius: 10px;
+  border: 1px solid #14213d; background:#14213d; color:#fff;
+  font-size: 13px; font-weight: 600; font-family: inherit; cursor:pointer;
+}
+.saved-search-form button:last-child { background:#fff; color:#3d4756; border-color:#d7ddd8; }
+.saved-search-form button:hover:not(:disabled) { filter:none; }
+.saved-search-form button:last-child:hover:not(:disabled) { background:#f7faf9; border-color:#b9c7c2; }
+/* --- More consistency ---------------------------------------------------- */
+.admin-actions > button:not([class]),
+.jobs-filters button,
+.jobs-filters .filter-reset {
+  min-height: 40px; padding: 0 16px; border-radius: 10px;
+  border: 1px solid #d7ddd8; background: #fff; color: #2f3f57;
+  font-size: 14px; font-weight: 600; font-family: inherit; cursor:pointer;
+  display:inline-flex; align-items:center; justify-content:center; gap:8px;
+}
+.jobs-filters button[type="submit"], .jobs-filters .filter-apply {
+  background:#14213d; color:#fff; border-color:#14213d;
+}
+.jobs-filters button[type="submit"]:hover:not(:disabled), .jobs-filters .filter-apply:hover:not(:disabled) { background:#1d2f52; }
+.admin-actions > button:not([class]):hover:not(:disabled),
+.jobs-filters button:hover:not(:disabled) { background:#f7faf9; border-color:#b9c7c2; }
+
+.job-modal-close {
+  min-height: 38px; padding: 0 14px; border-radius: 10px;
+  border: 1px solid #d7ddd8; background:#fff; color:#3d4756;
+  font-size: 13px; font-weight: 600; font-family: inherit; cursor:pointer;
+}
+.job-modal-close:hover { background:#f7faf9; border-color:#b9c7c2; }
+
+.job-report-submit, .job-report-cancel {
+  min-height: 38px; padding: 0 14px; border-radius: 10px;
+  font-size: 13px; font-weight: 600; font-family: inherit; cursor:pointer;
+  display:inline-flex; align-items:center; justify-content:center;
+}
+.job-report-submit { border:1px solid #14213d; background:#14213d; color:#fff; }
+.job-report-submit:hover:not(:disabled) { background:#1d2f52; }
+.job-report-cancel { border:1px solid #d7ddd8; background:#fff; color:#3d4756; }
+.job-report-cancel:hover { background:#f7faf9; }
+
+.application-delete-button {
+  min-height: 38px; padding: 0 14px; border-radius: 10px;
+  border:1px solid #efcfcc; background:#fff; color:#b42318;
+  font-size: 13px; font-weight: 600; font-family: inherit; cursor:pointer;
+}
+.application-delete-button:hover:not(:disabled) { background:#fdf5f4; border-color:#e7b9b5; }
+
+.logout-button {
+  min-height: 38px; padding: 0 14px; border-radius: 10px;
+  border:1px solid rgba(255,255,255,.35); background:transparent; color:#fff;
+  font-size: 13px; font-weight: 600; font-family: inherit; cursor:pointer;
+}
+.logout-button:hover { background: rgba(255,255,255,.1); }
+
+/* Inputs/selects consistency */
+:where(input,select,textarea,button) { font-family: inherit; }
+:where(.profile-field input,.profile-field select,.profile-field textarea,.jobs-filters input,.jobs-filters select,.application-fields input,.application-fields textarea,.saved-search-form input) {
+  border-radius: 10px;
+  border: 1px solid #d7dde5;
+  font-size: 14px;
+}
+:where(.profile-field input,.profile-field select,.profile-field textarea,.jobs-filters input,.jobs-filters select,.application-fields input,.application-fields textarea):focus {
+  outline: 2px solid rgba(15,118,110,.14);
+  border-color: #8fb7ad;
+}

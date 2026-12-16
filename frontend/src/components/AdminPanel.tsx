@@ -275,6 +275,7 @@ export default function AdminPanel() {
         <div className="admin-actions">
           <button
             type="button"
+            className="admin-primary-button"
             onClick={() => void startCollection(false)}
             disabled={startingSync !== null || taskId !== ""}
           >

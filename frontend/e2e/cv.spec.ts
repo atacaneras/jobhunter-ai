@@ -72,18 +72,3 @@ test("upload CV, run AI analysis and save selected info", async ({ page, account
     timeout: 30_000,
   });
 });
-
-test("import profile fields from pasted CV text", async ({ page, account }) => {
-  await seedSession(page, account);
-  await page.getByRole("button", { name: "Profil" }).first().click();
-
-  await page.locator("#cv-import-text").fill(
-    "Jane Doe\nBackend Developer\nSkills: Python, Django, PostgreSQL, Docker, React\nBerlin, Germany\nRemote work preferred.",
-  );
-
-  await page.locator(".cv-import-button").click();
-
-  const result = page.locator(".cv-import-result");
-  await expect(result).toBeVisible({ timeout: 30_000 });
-  await expect(result).toContainText("Beceriler");
-});

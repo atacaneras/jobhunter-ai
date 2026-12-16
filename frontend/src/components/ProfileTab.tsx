@@ -7,7 +7,6 @@ import type { ProfileForm } from "../types";
 import TagField from "./TagField";
 import ChoiceGroup from "./ChoiceGroup";
 import ResumeManager from "./ResumeManager";
-import CvImport from "./CvImport";
 import CareerHistory from "./CareerHistory";
 import {
   clearSession,
@@ -147,13 +146,6 @@ export default function ProfileTab() {
           setProfileForm(profileToForm(profile))
         }
         onCareerChanged={() => setCareerRefreshKey((key) => key + 1)}
-      />
-
-      <CvImport
-        onImported={async () => {
-          const profile = await getProfile();
-          setProfileForm(profileToForm(profile));
-        }}
       />
 
               {profileLoading ? (

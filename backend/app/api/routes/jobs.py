@@ -1,3 +1,4 @@
+from typing import Literal
 from uuid import UUID
 from datetime import timezone
 import time
@@ -384,6 +385,7 @@ def report_job(
 @router.post("/{job_id}/cover-letter", response_model=CoverLetterResponse)
 def create_cover_letter(
     job_id: UUID,
+    language: Literal["en", "tr"] = Query(default="en"),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -402,7 +404,7 @@ def create_cover_letter(
 
     match_data = calculate_job_match(profile, job)
     return CoverLetterResponse(
-        cover_letter=build_cover_letter(profile, job, match_data)
+        cover_letter=build_cover_letter(profile, job, match_data, language=language)
     )
 
 

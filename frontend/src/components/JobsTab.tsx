@@ -302,6 +302,7 @@ export default function JobsTab() {
   const [coverBusy, setCoverBusy] = useState(false);
   const [coverError, setCoverError] = useState("");
   const [coverCopied, setCoverCopied] = useState(false);
+  const [coverLanguage, setCoverLanguage] = useState<"en" | "tr">("en");
 
   async function loadApplications() {
     try {
@@ -516,15 +517,16 @@ export default function JobsTab() {
     }
   }
 
-  async function handleGenerateCoverLetter(job: Job) {
+  async function handleGenerateCoverLetter(job: Job, language: "en" | "tr" = coverLanguage) {
     setCoverBusy(true);
     setCoverError("");
     setCoverCopied(false);
     try {
-      const result = await generateCoverLetter(job.id);
+      const result = await generateCoverLetter(job.id, language);
       setCoverLetter(result.cover_letter);
+      setCoverLanguage(language);
     } catch (err) {
-      setCoverError(err instanceof Error ? err.message : "Ön yazı hazırlanemadı.");
+      setCoverError(err instanceof Error ? err.message : "Ön yazı hazırlanamadı.");
     } finally {
       setCoverBusy(false);
     }
@@ -693,15 +695,36 @@ export default function JobsTab() {
             )}
           </div>
 
-          {(coverBusy || coverLetter !== null || coverError !== "") && (
+                    {(coverBusy || coverLetter !== null || coverError !== "") && (
             <div className="cover-letter-panel">
+              <div className="cover-letter-head">
+                <span className="cover-letter-label">Ön yazı dili</span>
+                <div className="cover-letter-lang" role="group" aria-label="Dil">
+                  <button
+                    type="button"
+                    className={coverLanguage === "en" ? "active" : ""}
+                    onClick={() => void handleGenerateCoverLetter(job, "en")}
+                    disabled={coverBusy}
+                  >
+                    English
+                  </button>
+                  <button
+                    type="button"
+                    className={coverLanguage === "tr" ? "active" : ""}
+                    onClick={() => void handleGenerateCoverLetter(job, "tr")}
+                    disabled={coverBusy}
+                  >
+                    Türkçe
+                  </button>
+                </div>
+              </div>
               {coverBusy ? (
                 <p>Ön yazı hazırlanıyor...</p>
               ) : coverError ? (
                 <div className="message error">{coverError}</div>
               ) : (
                 <>
-                  <textarea value={coverLetter ?? ""} readOnly rows={10} aria-label="Ön yazı taslağı" />
+                  <textarea value={coverLetter ?? ""} readOnly rows={12} aria-label="Ön yazı taslağı" />
                   <div className="cover-letter-actions">
                     <button
                       type="button"
@@ -727,8 +750,7 @@ export default function JobsTab() {
               )}
             </div>
           )}
-
-          {reportOpen && (
+{reportOpen && (
             <form className="job-report-form" onSubmit={(event) => void handleReportSubmit(event, job)}>
               <label htmlFor="job-report-reason">Bildirim nedeni</label>
               <select

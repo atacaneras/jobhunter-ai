@@ -14,6 +14,7 @@ class _FakeResponse:
 
 def test_send_email_without_provider_returns_false(monkeypatch) -> None:
     monkeypatch.setattr(settings, "resend_api_key", None)
+    monkeypatch.setattr(settings, "brevo_api_key", None)
     monkeypatch.setattr(settings, "smtp_host", None)
 
     assert email_configured() is False
@@ -29,6 +30,7 @@ def test_send_email_via_resend(monkeypatch) -> None:
         return _FakeResponse()
 
     monkeypatch.setattr(settings, "resend_api_key", "re_test_key")
+    monkeypatch.setattr(settings, "brevo_api_key", None)
     monkeypatch.setattr(settings, "smtp_host", None)
     monkeypatch.setattr(settings, "email_from", "JobHunter <merhaba@example.com>")
     monkeypatch.setattr(email_service.httpx, "post", fake_post)
@@ -51,6 +53,7 @@ def test_forgot_password_dev_token_depends_on_provider(
 ) -> None:
     # Saglayici yok: dev token doner (mevcut davranis).
     monkeypatch.setattr(settings, "resend_api_key", None)
+    monkeypatch.setattr(settings, "brevo_api_key", None)
     monkeypatch.setattr(settings, "smtp_host", None)
     response = client.post(
         "/api/auth/forgot-password", json={"email": user.email}
@@ -60,6 +63,7 @@ def test_forgot_password_dev_token_depends_on_provider(
 
     # Resend tanimli: gercek e-posta gider, dev token gizlenir.
     monkeypatch.setattr(settings, "resend_api_key", "re_test_key")
+    monkeypatch.setattr(settings, "brevo_api_key", None)
     monkeypatch.setattr(
         email_service.httpx, "post", lambda url, **kwargs: _FakeResponse()
     )

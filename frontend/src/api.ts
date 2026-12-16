@@ -748,9 +748,12 @@ export async function markAllNotificationsRead() {
   return request<{ updated: number }>("/notifications/read-all", { method: "POST" }, true);
 }
 
-export async function generateCoverLetter(jobId: string) {
+export async function generateCoverLetter(
+  jobId: string,
+  language: "en" | "tr" = "en"
+) {
   return request<{ cover_letter: string }>(
-    `/jobs/${jobId}/cover-letter`,
+    `/jobs/${jobId}/cover-letter?language=${language}`,
     { method: "POST" },
     true
   );

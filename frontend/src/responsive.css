@@ -1140,3 +1140,9 @@ button {
 @media (max-width: 640px) {
   .resume-delete-button { min-height: 44px; }
 }
+.cover-letter-head { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+.cover-letter-label { font-size:13px; font-weight:600; color:#475069; }
+.cover-letter-lang { display:inline-flex; gap:4px; padding:3px; border:1px solid #e6e2d8; border-radius:999px; background:#fff; }
+.cover-letter-lang button { border:none; background:transparent; color:#475069; font-weight:600; font-size:13px; padding:6px 12px; border-radius:999px; cursor:pointer; }
+.cover-letter-lang button.active { background:#14213d; color:#fff; }
+.cover-letter-lang button:disabled { opacity:0.6; cursor:wait; }

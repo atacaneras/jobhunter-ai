@@ -191,7 +191,7 @@ def create_follow_up_reminders(db: Session) -> int:
 
     if email_configured() and mail_lines:
         for user_id, lines in mail_lines.items():
-            user = db.query(User).filter(User.id == user.id).first()
+            user = db.query(User).filter(User.id == user_id).first()
             if user is not None:
                 send_email(
                     user.email,

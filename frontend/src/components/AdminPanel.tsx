@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import {
   getAdminDailyJobs,
   getAdminReports,
@@ -416,7 +416,8 @@ export default function AdminPanel() {
             </thead>
             <tbody>
               {sources.map((source) => (
-                <tr key={source.source} className="admin-source-row">
+                <Fragment key={source.source}>
+                <tr className="admin-source-row">
                   <td>
                     <strong>{source.source}</strong>
                     {source.consecutive_failures > 0 && (
@@ -466,30 +467,21 @@ export default function AdminPanel() {
                     </div>
                   </td>
                 </tr>
-              ))}
 
-              {expanded && (
+                {expanded === source.source && (
                 <tr className="admin-history-row">
                   <td colSpan={8}>
-                    {historyLoading === expanded ? (
+                    {historyLoading === source.source ? (
                       <p>Hata geçmişi yükleniyor...</p>
                     ) : (
                       <div className="admin-history">
-                        <h2>{expanded} · son tarama geçmişi</h2>
+                        <h2>{source.source} · son tarama geçmişi</h2>
 
-                        {(history[expanded] ??
-                          sources.find((item) => item.source === expanded)
-                            ?.events ??
-                          []
-                        ).length === 0 ? (
+                        {(history[source.source] ?? source.events ?? []).length === 0 ? (
                           <p>Henüz tarama kaydı yok.</p>
                         ) : (
-                          <ul>
-                            {(history[expanded] ??
-                              sources.find((item) => item.source === expanded)
-                                ?.events ??
-                              []
-                            ).map((event) => (
+                          <ul className="admin-history-list">
+                            {(history[source.source] ?? source.events ?? []).map((event) => (
                               <li key={event.id}>
                                 <span className={statusClass(event.status)}>
                                   {statusLabel(event.status)}
@@ -510,7 +502,9 @@ export default function AdminPanel() {
                     )}
                   </td>
                 </tr>
-              )}
+                )}
+                </Fragment>
+              ))}
             </tbody>
           </table>
         </div>

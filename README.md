@@ -1,27 +1,133 @@
 # JobHunter AI
 
-A generic, multi-user job discovery and application assistant. Users configure their own CV, skills, target roles, locations, work modes and preferences.
+JobHunter AI, iş arayanların profilini/CV'sini yönetip farklı kaynaklardan toplanan ilanlarla eşleştiren, başvurularını takip eden açık kaynaklı bir web uygulamasıdır.
 
-## Stack
+> Bu repo yerel geliştirme/kişisel kullanım için hazırlanmıştır. Gerçek API anahtarlarını **asla** repoya koymayın.
 
-- Backend: Python 3.12, FastAPI
-- Frontend: React, TypeScript, Vite
-- Data: PostgreSQL
-- Background jobs: Celery + Redis
-- Local development: Docker Compose
+## Ne yapar?
 
-## Run locally
+- **Hesap / Giriş:** E-posta + şifre ile kayıt/giriş, e-posta doğrulama, şifre sıfırlama. (Opsiyonel) Google ile giriş.
+- **Profil:** Hedef pozisyonlar, beceriler, konum/çalışma tercihi, deneyim/özet bilgileri.
+- **CV:** CV yükleme ve (AI açıksa) CV analizi.
+- **İlan toplama:** Birden fazla kaynaktan ilan çeker, normalize eder, mükerrerleri birleştirir, pasif/kırık ilanları işaretler.
+- **Eşleştirme:** Profiline göre ilanları skorlar; neden uygun/ düşük olduğunu ve eksik becerileri gösterir.
+- **İş arama:** Filtreleme, sıralama (en yeni / en yüksek eşleşme), sadece yeni ilanlar, ilan detayı, dış başvuru linki.
+- **Kayıtlı aramalar & bildirimler:** Arama kaydetme, yeni ilan bildirimi (uygulama içi / e-posta), anlık veya günlük özet.
+- **Başvuru takibi:** Kaydedildi / Başvuruldu / Mülakat / Teklif / Red durumları, not, takip/görüşme tarihi, durum geçmişi.
+- **Ön yazı:** İlan + profile göre taslak ön yazı üretir (AI açıksa).
+- **Admin paneli:** Kaynak durumu/tarama geçmişi, manuel tarama, bozuk link kontrolü, rapor yönetimi.
 
-1. Copy `.env.example` to `.env`.
-2. Run `docker compose up --build`.
-3. Open the frontend at http://localhost:5173.
-4. Open the API docs at http://localhost:8000/docs.
+## Teknolojiler
 
-Stop with `docker compose down`. To also delete the local database volume, use `docker compose down -v`.
+| Katman | Teknoloji |
+|---|---|
+| Backend | Python 3.12, FastAPI, SQLAlchemy, Alembic, Pydantic |
+| Frontend | React, TypeScript, Vite |
+| Veritabanı | PostgreSQL 16 |
+| Kuyruk / Zamanlama | Celery + Redis (worker + beat) |
+| AI (opsiyonel) | Google Gemini API |
+| E-posta (opsiyonel) | Brevo / Resend / SMTP (fallback: dev log) |
+| Kimlik doğrulama | JWT (access/refresh) + opsiyonel Google OAuth (ID token) |
+| Çalıştırma | Docker Compose |
+| CI | GitHub Actions (migration check, backend tests, frontend build, Playwright e2e) |
 
-## Tests
+## Mimari / Akış (kısaca)
 
-Backend tests use a dedicated PostgreSQL database whose name ends in `_test` (created automatically if missing):
+1. **Collector** kaynak adaptörlerini çalıştırır (`backend/app/services/job_sources/`), ilanları ortak `Job` şemasına normalize edip DB'ye yazar.
+2. **Matcher** kullanıcının profil sinyallerine (hedef rol, beceri, konum, çalışma şekli vb.) göre ilanları skorlar.
+3. **Celery worker/beat** periyodik tarama, bozuk link kontrolü, bildirim ve takip hatırlatmalarını çalıştırır.
+4. **Frontend** API üzerinden profil, ilan, eşleşme, başvuru ve bildirimleri gösterir.
+
+## Hızlı başlangıç (Docker)
+
+### Gereksinimler
+- Docker Desktop (veya Docker Engine + Compose)
+
+### Kurulum
+
+1. Repoyu klonla:
+   ```bash
+   git clone https://github.com/<kullanici>/jobhunter-ai.git
+   cd jobhunter-ai
+   ```
+
+2. Ortam dosyasını oluştur:
+   ```bash
+   cp .env.example .env
+   ```
+   (Windows PowerShell: `Copy-Item .env.example .env`)
+
+3. `.env` içindeki değerleri doldur (aşağıdaki tabloya bak). **En azından** `SECRET_KEY` değerini uzun/rastgele bir değerle değiştir.
+
+4. Uygulamayı başlat:
+   ```bash
+   docker compose up --build
+   ```
+
+5. Adresler:
+   - Frontend: http://localhost:5173
+   - API docs (Swagger): http://localhost:8000/docs
+   - Sağlık kontrolü: http://localhost:8000/api/health
+
+Durdurmak için: `docker compose down`  
+DB dahil sıfırlamak için: `docker compose down -v`
+
+## .env ayarları (nereden alınır?)
+
+| Değişken | Zorunlu | Açıklama / Nereden alınır |
+|---|---:|---|
+| `SECRET_KEY` | Evet | JWT imzalama anahtarı. Uzun rastgele bir değer yazın. |
+| `POSTGRES_*`, `DATABASE_URL`, `REDIS_URL` | Evet (varsayılan yeterli) | Docker içi yerel varsayılanlar çalışır. |
+| `GEMINI_API_KEY` | Hayır (AI için gerekli) | [Google AI Studio](https://aistudio.google.com/apikey) → API key oluştur → buraya yapıştır. |
+| `AI_PROVIDER` | Hayır | Varsayılan `gemini`. |
+| `GEMINI_MODEL` | Hayır | Örn. `gemini-2.0-flash` (hesabınıza uygun modeli yazın). |
+| `BREVO_API_KEY` | Hayır (e-posta için) | [Brevo](https://www.brevo.com/) ücretsiz hesap → SMTP & API / API Keys → key oluştur. Ücretsiz planda günde ~300 e-posta; alan adı zorunlu değil, **gönderici e-postasını doğrulaman** yeterli. |
+| `EMAIL_FROM` | Brevo/Resend ile önerilir | Gönderici e-posta (Brevo’da doğruladığın adres). |
+| `RESEND_API_KEY` | Hayır | [Resend](https://resend.com/) alternatifi; gerçek gönderim için alan adı doğrulaması gerekir. |
+| `SMTP_*` | Hayır | Kendi SMTP sunucun varsa alternatif olarak doldur. |
+| `GOOGLE_CLIENT_ID` | Hayır | [Google Cloud Console](https://console.cloud.google.com/) → proje oluştur → OAuth consent screen → Credentials → **OAuth 2.0 Client ID (Web application)** oluştur. Authorized JavaScript origins: `http://localhost:5173` (ve prod domain). Oluşan Client ID’yi yapıştır. |
+| `VITE_GOOGLE_CLIENT_ID` | Hayır | Frontend için aynı Google Client ID değeri. |
+
+### Anahtar yoksa ne olur?
+- **AI anahtarı yoksa:** Uygulama çalışır; CV analizi / ön yazı üretimi AI gerektirir.
+- **E-posta ayarı yoksa:** Doğrulama ve şifre sıfırlama kodları backend loguna yazılır (dev modu). Uygulamayı localde test etmek için yeterli.
+- **Google ayarı yoksa:** Google butonu görünmez; normal e-posta/şifre girişi çalışır.
+
+> Not: `.env` dosyası `.gitignore` içindedir; repoya commit edilmez. Paylaşmadan önce yine de kontrol edin.
+
+## Uygulamayı kullanma
+
+1. Kayıt ol / giriş yap (e-posta ayarı yoksa doğrulama kodu backend loglarında görünür).
+2. **Profil** sekmesinden hedef rol, beceri ve tercihlerini doldur.
+3. **İş İlanları** sekmesinde "İş ilanlarını yenile" ile kaynakları tara; "Profilime Göre Eşleştir" ile skorları gör.
+4. İlan kartından kaydet / başvurdum / raporla / detay aç.
+5. **Başvurularım** sekmesinden durum ve notlarını takip et.
+6. Bildirim zilinden yeni ilan/takip bildirimlerini gör.
+
+İlk admin kullanıcıyı DB üzerinden işaretleyebilirsin (örnek):
+```bash
+docker compose exec -T db psql -U jobhunter -d jobhunter -c "UPDATE users SET is_admin=true WHERE email='senin@mailin.com';"
+```
+
+## İş kaynakları
+
+Aktif adaptörler (`backend/app/services/job_sources/`):
+
+- **Arbeitnow** — global ilanlar (tam senkron).
+- **RemoteOK** — remote ilanlar.
+- **Himalayas** — remote ilanlar.
+- **Jobicy** — remote ilanlar.
+- **We Work Remotely** — RSS.
+- **Remotive** — remote ilanlar.
+- **Working Nomads** — remote ilanlar.
+- **Ashby** — seçili şirket panoları.
+- **Isbul.net** — Türkiye odaklı ilanlar (public agent API, key gerekmez).
+
+Yeni kaynak eklemek için `JobSource.search` uygulayıp `get_sources()` içine kaydetmek yeterlidir.
+
+## Testler
+
+Backend testleri (ayrı test DB kullanır):
 
 ```bash
 docker compose exec -T \
@@ -29,108 +135,59 @@ docker compose exec -T \
   backend pytest -q
 ```
 
-CI (`.github/workflows/ci.yml`) runs these tests, applies migrations on a fresh database with `alembic check`, and builds the frontend.
+Frontend build:
+```bash
+cd frontend && npm ci && npm run build
+```
 
-## Job sources
+CI (`.github/workflows/ci.yml`): migration check + backend tests + frontend build + Playwright e2e.
 
-Enabled adapters (`backend/app/services/job_sources/`):
+## Veritabanı migration (Alembic)
 
-- **Arbeitnow** - full-sync capable; paginated API.
-- **RemoteOK** - latest listings; links back to the RemoteOK posting (API terms).
-- **Himalayas** - paginated listings (20 per page).
-- **Jobicy** - cursor-paginated listings (20 per page).
-- **We Work Remotely** - RSS feed (all categories).
-- **Remotive** - remote listings (latest 100).
-- **Working Nomads** - exposed jobs feed.
+Migration dosyaları: `backend/alembic/`.
 
-RemoteOK, Himalayas, Jobicy, We Work Remotely, Remotive and Working Nomads are treated as living snapshots: a full sync refreshes their latest listings but does not deactivate previously collected jobs. New adapters only need to implement `JobSource.search` and be registered in `get_sources()`; they appear in the admin panel automatically.
-
-## Application tracking
-
-Every job card offers **Kaydet** (saved) and **Başvurdum** (applied). Tracked jobs appear in the **Başvurularım** tab where the user can:
-
-- change status (`saved`, `applied`, `interview`, `offer`, `rejected`, `withdrawn`)
-- keep notes and a follow-up date
-- see the status timeline and open the original posting
-
-Applications store a snapshot of the job (title, company, URL, source), so the history survives job removal. The external application flow is unchanged; tracking is opt-in and manual.
-
-API endpoints:
-
-- `GET /api/applications` – current user's applications with events
-- `POST /api/applications` – track a job (`job_id`, optional `status`/`notes`)
-- `PATCH /api/applications/{id}` – update status, notes, follow-up date
-- `DELETE /api/applications/{id}` – remove a tracked application
-
-## Database migrations
-
-Alembic lives in `backend/alembic/`. Existing databases created before Alembic must be stamped once:
-
+Mevcut (Alembic öncesi) bir DB'yi ilk kez işaretlemek için:
 ```bash
 docker compose exec -T backend alembic stamp head
 ```
 
-Fresh databases:
-
+Yeni/güncel DB:
 ```bash
 docker compose exec -T backend alembic upgrade head
 ```
 
-After changing a model, generate and apply a migration:
-
+Model değişince:
 ```bash
-docker compose exec -T backend alembic revision --autogenerate -m "describe change"
+docker compose exec -T backend alembic revision --autogenerate -m "aciklama"
 docker compose exec -T backend alembic upgrade head
 ```
 
-## Admin panel
+## Proje yapısı
 
-Admin users (`users.is_admin = true`) get an **Admin** tab in the frontend. It shows, for every job source:
+```text
+backend/
+  app/api/routes/        # FastAPI route'ları (auth, jobs, applications, admin, ...)
+  app/models/            # SQLAlchemy modelleri
+  app/schemas/           # Pydantic şemaları
+  app/services/          # collector, matcher, mail, cv, ai
+  app/services/job_sources/  # kaynak adaptörleri
+  app/tasks/             # Celery görevleri
+  alembic/               # migration'lar
+frontend/
+  src/components/        # UI bileşenleri
+  src/api.ts             # API istemcisi
+  src/types.ts           # tipler
+docker-compose.yml       # yerel geliştirme
+docker-compose.prod.yml  # prod override (Caddy/HTTPS)
+```
 
-- Last scan attempt and last successful full scan
-- Current status (success / failed / running) and the last error
-- Jobs returned by the last scan, plus active/total job counts
-- Consecutive failure count
-- Scan history (last scans with job counts, duration and error messages)
+## Güvenlik notları
 
-The panel can also trigger a normal or full scan and shows the task status while it runs.
+- `.env` içindeki anahtarları paylaşmayın / commit etmeyin.
+- `SECRET_KEY` üretimde mutlaka güçlü ve gizli olmalı.
+- Google OAuth test modundayken sadece test kullanıcıları giriş yapabilir.
+- Dış ilan sitelerine yapılan isteklerde kaynakların şartlarına uyun; rate limit/fail durumları normaldir.
 
-Admin API endpoints (all require an admin bearer token):
+## Lisans
 
-- `GET /api/admin/sources` – source status summary with recent scan events
-- `GET /api/admin/sources/{source}/events?limit=50` – full scan history for a source
-- `POST /api/jobs/collect?full_sync=false` – queue a collection task
-- `GET /api/jobs/collect/{task_id}` – task status/result
-
-Scan attempts are recorded in the `source_sync_events` table by the collector.
-
-## Project principles
-
-- Support any profession; never hard-code a single role or technology.
-- Use source adapters and respect each job site's terms, APIs and access controls.
-- Keep application submission approval-based by default.
-- Never claim an application was submitted unless the source confirms success.
-- Keep AI providers replaceable; do not bind the product to one vendor.
-
-## Repository layout
-
-- `backend/app/api/`: FastAPI routes (`admin.py`, `auth.py`, `jobs.py`, ...)
-- `backend/app/models/`: SQLAlchemy models (`source_sync.py`, `source_sync_event.py`, ...)
-- `backend/app/services/`: job collection, matching and CV analysis
-- `frontend/src/App.tsx`: app shell, session handling and tab routing
-- `frontend/src/components/`: `AuthScreen`, `ProfileTab`, `ResumeManager`, `CareerHistory`, `JobsTab`, `ApplicationsTab`, `AdminPanel`
-- `frontend/src/types.ts`: shared frontend types and profile form helpers
-- `docker-compose.yml`: local stack (db, redis, api, worker, beat, frontend)
-
-## Prod'a cikis
-
-`ash
-cp .env.production.example .env  # DOMAIN, SECRET_KEY ve POSTGRES_PASSWORD doldur
-docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
-` 
-
-- Caddy otomatik HTTPS (Lets Encrypt) saglar; /api backend'e, geri kalan frontend'e gider.
-- Gunluk yedek: scripts/backup.sh (cron ornegi betigin icinde).
-- Sentry: SENTRY_DSN (backend) ve VITE_SENTRY_DSN (frontend) tanimliysa aktif.
-- E-posta (alan adi gerekmez): `BREVO_API_KEY` (Brevo, gunde 300 ucretsiz; tek gonderici e-postani dogrulaman yeterli). Alternatif: `RESEND_API_KEY` (alan adi dogrulamasi gerekir) veya SMTP. Hicbiri yoksa dogrulama/sifre sifirlama kodlari dev-token modunda doner.
-- Saglik: GET /api/health veritabani + Redis durumunu doner.
+Lisans eklenmemiştir (varsayılan: tüm hakları saklıdır). Açık kaynak olarak paylaşacaksanız bir lisans dosyası (örn. MIT) ekleyin.

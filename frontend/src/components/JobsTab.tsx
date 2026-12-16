@@ -868,7 +868,9 @@ export default function JobsTab() {
         <span>{jobsView === "matches" ? `${matchesTotal} eşleşme` : `${jobsTotal} ilan`}</span>
       </div>
 
-      <div className="jobs-view-switch">
+      <div className="jobs-toolbar">
+        <div className="jobs-toolbar-left">
+          <div className="jobs-view-switch">
         <button type="button" className={jobsView === "matches" ? "active" : ""} onClick={() => { setJobsView("matches"); void loadJobMatches(1); }}>
           Sana Uygun İlanlar
         </button>
@@ -876,7 +878,20 @@ export default function JobsTab() {
           Tüm İlanlar
         </button>
       </div>
+          {jobsView === "matches" && (
+            <div className="jobs-sort-bar">
+              <span>Sırala:</span>
+              <button type="button" className={sortBy === "score" ? "active" : ""} onClick={() => setSortBy("score")}>En yüksek eşleşme</button>
+              <button type="button" className={sortBy === "newest" ? "active" : ""} onClick={() => setSortBy("newest")}>En yeni</button>
+            </div>
+          )}
+        </div>
+        <div className="jobs-toolbar-right">
+          <button type="button" className="saved-search-toggle" onClick={() => setSavingSearchOpen((open) => !open)}>Aramayı kaydet</button>
+        </div>
+      </div>
 
+      {(savingSearchOpen || savedSearches.length > 0) && (
       <div className="saved-searches-bar">
         <button
           type="button"
@@ -928,6 +943,7 @@ export default function JobsTab() {
         ))}
       </div>
 
+      )}
       {editingSearchId && (() => {
         const s = savedSearches.find((x) => x.id === editingSearchId);
         if (!s) return null;

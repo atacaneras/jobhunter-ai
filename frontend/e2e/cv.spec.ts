@@ -28,6 +28,7 @@ function buildPdf(text: string): Buffer {
 
 test("upload CV, run AI analysis and save selected info", async ({ page, account }) => {
   test.setTimeout(180_000);
+  page.on("dialog", (dialog) => void dialog.accept());
   await seedSession(page, account);
   await page.getByRole("button", { name: "Profil" }).first().click();
 
@@ -71,4 +72,8 @@ test("upload CV, run AI analysis and save selected info", async ({ page, account
   await expect(page.locator(".message.success").first()).toBeVisible({
     timeout: 30_000,
   });
+
+  // Yuklenen CV silinebiliyor.
+  await page.getByRole("button", { name: /e2e-cv\.pdf CV'sini sil/ }).click();
+  await expect(page.getByText("e2e-cv.pdf")).toHaveCount(0, { timeout: 15_000 });
 });

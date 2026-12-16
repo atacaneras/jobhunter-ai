@@ -253,6 +253,38 @@ def get_resume(
     )
 
 
+@router.delete("/{resume_id}")
+def delete_resume(
+    resume_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    resume = (
+        db.query(Resume)
+        .filter(
+            Resume.id == resume_id,
+            Resume.user_id == current_user.id,
+        )
+        .first()
+    )
+
+    if resume is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Resume not found.",
+        )
+
+    file_path = Path(settings.upload_dir) / resume.stored_filename
+    try:
+        file_path.unlink(missing_ok=True)
+    except OSError:
+        pass
+
+    db.delete(resume)
+    db.commit()
+    return {"deleted": True}
+
+
 @router.post("/{resume_id}/analyze", response_model=CVAnalysisResponse)
 def analyze_resume(
     resume_id: uuid.UUID,

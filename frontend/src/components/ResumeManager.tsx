@@ -5,6 +5,7 @@ import {
   createCertification,
   createEducation,
   createWorkExperience,
+  deleteResume,
   getCertifications,
   getEducation,
   getResumes,
@@ -38,6 +39,7 @@ export default function ResumeManager({
   const [resumeLoading, setResumeLoading] = useState(false);
   const [uploadingResume, setUploadingResume] = useState(false);
   const [analyzingResumeId, setAnalyzingResumeId] = useState<string | null>(null);
+  const [deletingResumeId, setDeletingResumeId] = useState<string | null>(null);
   const [analysis, setAnalysis] = useState<CVAnalysis | null>(null);
   const [applyingAnalysis, setApplyingAnalysis] = useState(false);
   const [resumeError, setResumeError] = useState("");
@@ -76,6 +78,30 @@ export default function ResumeManager({
       );
     } finally {
       setResumeLoading(false);
+    }
+  }
+
+  async function handleDeleteResume(resume: { id: string; original_filename: string }) {
+    if (
+      !window.confirm(
+        `"${resume.original_filename}" CV'si kalıcı olarak silinecek. Emin misin?`
+      )
+    ) {
+      return;
+    }
+
+    setDeletingResumeId(resume.id);
+    setResumeError("");
+    setSuccess("");
+
+    try {
+      await deleteResume(resume.id);
+      setResumes((previous) => previous.filter((item) => item.id !== resume.id));
+      setSuccess("CV silindi.");
+    } catch (err) {
+      setResumeError(err instanceof Error ? err.message : "CV silinemedi.");
+    } finally {
+      setDeletingResumeId(null);
     }
   }
 
@@ -443,6 +469,19 @@ export default function ResumeManager({
                           {analyzingResumeId === resume.id
                             ? "Analiz ediliyor..."
                             : "CV'yi analiz et"}
+                        </button>
+                        <button
+                          type="button"
+                          className="resume-delete-button"
+                          aria-label={`${resume.original_filename} CV'sini sil`}
+                          onClick={() => void handleDeleteResume(resume)}
+                          disabled={
+                            deletingResumeId === resume.id ||
+                            analyzingResumeId !== null ||
+                            uploadingResume
+                          }
+                        >
+                          {deletingResumeId === resume.id ? "Siliniyor..." : "Sil"}
                         </button>
                       </div>
                     ))

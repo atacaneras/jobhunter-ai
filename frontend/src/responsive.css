@@ -1122,3 +1122,21 @@ button {
   .notifications-panel { right: -8px; }
   .saved-search-form input { flex: 1 1 100%; }
 }
+
+/* --- CV silme dugmesi ---------------------------------------------------- */
+.resume-delete-button {
+  background: transparent;
+  border: 1px solid #e5b4b0;
+  color: #b3261e;
+  border-radius: 10px;
+  min-height: 38px;
+  padding: 0 14px;
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+}
+.resume-delete-button:hover:not(:disabled) { border-color: #b3261e; background: #fdf3f2; }
+.resume-delete-button:disabled { opacity: 0.55; cursor: wait; }
+@media (max-width: 640px) {
+  .resume-delete-button { min-height: 44px; }
+}

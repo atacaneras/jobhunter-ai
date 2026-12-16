@@ -241,6 +241,14 @@ export async function analyzeResume(resumeId: string) {
   );
 }
 
+export async function deleteResume(resumeId: string) {
+  return request<{ deleted: boolean }>(
+    `/resumes/${resumeId}`,
+    { method: "DELETE" },
+    true
+  );
+}
+
 export async function logout() {
   clearTokens();
 }

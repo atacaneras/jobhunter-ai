@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_current_user
 from app.core.database import get_db
 from app.models.job import Job
-from app.models.job_report import HiddenJob, JobReport
+from app.models.job_report import HiddenJob, JobReport, JobSeen
 from app.models.user import User
 from app.schemas.job import CoverLetterResponse, JobHideResponse, JobReportCreate, JobReportResponse, JobResponse, JobSearchResponse
 from app.models.profile import UserProfile
@@ -443,6 +443,31 @@ def create_cover_letter(
     )
 
 
+
+
+@router.post("/{job_id}/seen")
+def mark_job_seen(
+    job_id: UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    job = db.query(Job).filter(Job.id == job_id).first()
+    if job is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Job not found.")
+    existing = db.query(JobSeen).filter(JobSeen.user_id == current_user.id, JobSeen.job_id == job_id).first()
+    if existing is None:
+        db.add(JobSeen(user_id=current_user.id, job_id=job_id))
+        db.commit()
+    return {"ok": True}
+
+
+@router.get("/seen/ids")
+def list_seen_job_ids(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    rows = db.query(JobSeen.job_id).filter(JobSeen.user_id == current_user.id).order_by(JobSeen.seen_at.desc()).limit(1000).all()
+    return {"ids": [str(r[0]) for r in rows]}
 @router.post("/{job_id}/hide", response_model=JobHideResponse)
 def hide_job(
     job_id: UUID,

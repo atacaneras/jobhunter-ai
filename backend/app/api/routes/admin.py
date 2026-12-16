@@ -20,7 +20,7 @@ from app.schemas.admin import (
 )
 from app.schemas.job import AdminJobReportResponse, ReportResolveRequest
 from app.services.job_collector import get_source_names, get_sources
-from app.tasks.job_tasks import collect_jobs_task
+from app.tasks.job_tasks import collect_jobs_task, deactivate_broken_jobs_task
 
 router = APIRouter(prefix="/admin", tags=["Admin"])
 
@@ -307,3 +307,9 @@ def deactivate_job(
     job.is_active = False
     db.commit()
     return {"job_id": str(job.id), "is_active": False}
+
+
+@router.post("/jobs/broken-link-check")
+def run_broken_link_check(current_admin=Depends(get_current_admin)):
+    task = deactivate_broken_jobs_task.delay()
+    return {"message": "Broken link check queued.", "task_id": task.id, "status": "queued"}

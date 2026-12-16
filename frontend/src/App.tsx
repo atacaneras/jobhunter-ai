@@ -5,6 +5,8 @@ import {
   getUnreadNotificationCount,
   logout,
   markAllNotificationsRead,
+  markNotificationRead,
+  deleteNotification,
 } from "./api";
 import type { JobNotification, User } from "./api";
 import AuthScreen from "./components/AuthScreen";
@@ -29,7 +31,7 @@ function TabLoading() {
   );
 }
 
-function NotificationsBell() {
+function NotificationsBell({ onNavigate }: { onNavigate: (tab: Tab) => void }) {
   const [unread, setUnread] = useState(0);
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<JobNotification[]>([]);
@@ -70,8 +72,40 @@ function NotificationsBell() {
       setUnread(0);
       setItems((previous) => previous.map((item) => ({ ...item, is_read: true })));
     } catch {
-      // Sessiz gec: panel yine de kapanabilir durumda kalir.
+      // Sessiz gec
     }
+  }
+
+  async function handleOpen(item: JobNotification) {
+    try {
+      if (!item.is_read) {
+        await markNotificationRead(item.id);
+        setItems((prev) => prev.map((n) => n.id === item.id ? { ...n, is_read: true } : n));
+        setUnread((c) => Math.max(0, c - 1));
+      }
+    } catch {}
+    const jobId = typeof item.payload?.job_id === "string" ? item.payload.job_id : null;
+    if (jobId) {
+      sessionStorage.setItem("jh_open_job", jobId);
+      onNavigate("jobs");
+      setOpen(false);
+      return;
+    }
+    if (item.kind === "follow_up") {
+      onNavigate("applications");
+      setOpen(false);
+    }
+  }
+
+  async function handleDelete(id: string) {
+    try {
+      await deleteNotification(id);
+      setItems((prev) => {
+        const target = prev.find((n) => n.id === id);
+        if (target && !target.is_read) setUnread((c) => Math.max(0, c - 1));
+        return prev.filter((n) => n.id !== id);
+      });
+    } catch {}
   }
 
   return (
@@ -102,9 +136,12 @@ function NotificationsBell() {
             <ul className="notifications-list">
               {items.map((item) => (
                 <li key={item.id} className={item.is_read ? "" : "unread"}>
-                  <strong>{item.title}</strong>
-                  {item.body && <span>{item.body}</span>}
-                  <small>{new Date(item.created_at).toLocaleString("tr-TR")}</small>
+                  <button type="button" className="notification-open" onClick={() => void handleOpen(item)}>
+                    <strong>{item.title}</strong>
+                    {item.body && <span>{item.body}</span>}
+                    <small>{new Date(item.created_at).toLocaleString("tr-TR")}</small>
+                  </button>
+                  <button type="button" className="notification-delete" aria-label="Bildirimi sil" onClick={() => void handleDelete(item.id)}>×</button>
                 </li>
               ))}
             </ul>
@@ -184,7 +221,7 @@ function App() {
         </a>
 
         <div className="topbar-actions">
-          <NotificationsBell />
+          <NotificationsBell onNavigate={setActiveTab} />
           <span className="topbar-email">{user.email}</span>
           <button className="logout-button" onClick={handleLogout}>
             Çıkış yap

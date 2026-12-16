@@ -776,6 +776,14 @@ export async function markAllNotificationsRead() {
   return request<{ updated: number }>("/notifications/read-all", { method: "POST" }, true);
 }
 
+export async function markNotificationRead(id: string) {
+  return request<JobNotification>(`/notifications/${id}/read`, { method: "POST" }, true);
+}
+
+export async function deleteNotification(id: string) {
+  return request<{ deleted: boolean }>(`/notifications/${id}`, { method: "DELETE" }, true);
+}
+
 export async function generateCoverLetter(
   jobId: string,
   language: "en" | "tr" = "en"
@@ -832,4 +840,18 @@ export async function getCollectionTaskStatus(taskId: string) {
     {},
     true
   );
+}
+
+
+export async function runBrokenLinkCheck() {
+  return request<{ message: string; task_id: string; status: string }>("/admin/jobs/broken-link-check", { method: "POST" }, true);
+}
+
+
+export async function markJobSeen(jobId: string) {
+  return request<{ ok: boolean }>(`/jobs/${jobId}/seen`, { method: "POST" }, true);
+}
+
+export async function getSeenJobIds() {
+  return request<{ ids: string[] }>("/jobs/seen/ids", {}, true);
 }

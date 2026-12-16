@@ -284,7 +284,7 @@ export default function ApplicationsTab() {
               <path d="M7 4a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v17l-5-4-5-4z" />
             </svg>
           </span>
-          <p>Henüz başvuru kaydın yok. İş İlanları sekmesinden bir ilanı kaydedebilir veya "Başvurdum" olarak işaretleyebilirsin.</p>
+          <p>Henüz başvuru kaydın yok.</p><p className="empty-state-hint">İş İlanları sekmesinden bir ilanı <strong>Kaydet</strong> veya <strong>Başvurdum</strong> olarak işaretle; burada takip edebilirsin.</p>
         </div>
       ) : filtered.length === 0 ? (
         <div className="empty-state">

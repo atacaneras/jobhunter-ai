@@ -6,6 +6,7 @@ import {
   getCollectionTaskStatus,
   getSourceEvents,
   purgePassiveJobs,
+  runBrokenLinkCheck,
   resolveReport,
   triggerJobCollection,
   triggerSourceSync,
@@ -80,6 +81,7 @@ export default function AdminPanel() {
   const [syncingSource, setSyncingSource] = useState<string | null>(null);
   const [dailyCounts, setDailyCounts] = useState<DailyJobCount[]>([]);
   const [purging, setPurging] = useState(false);
+  const [checkingLinks, setCheckingLinks] = useState(false);
   const [reports, setReports] = useState<AdminJobReport[]>([]);
   const [resolvingId, setResolvingId] = useState<string | null>(null);
 
@@ -215,6 +217,20 @@ export default function AdminPanel() {
     }
   }
 
+  async function handleBrokenLinkCheck() {
+    setCheckingLinks(true);
+    setError("");
+    setSuccess("");
+    try {
+      const result = await runBrokenLinkCheck();
+      setSuccess(`Bozuk link taraması kuyruğa alındı. Görev: ${result.task_id}`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Bozuk link taraması başlatılamadı.");
+    } finally {
+      setCheckingLinks(false);
+    }
+  }
+
   async function handlePurgePassive() {
     if (!window.confirm("30 günden eski pasif ilanlar silinecek. Emin misin?")) {
       return;
@@ -321,6 +337,14 @@ export default function AdminPanel() {
               onClick={() => void handlePurgePassive()}
             >
               {purging ? "Temizleniyor..." : "Eski pasifleri temizle"}
+            </button>
+            <button
+              type="button"
+              className="admin-secondary-button"
+              disabled={checkingLinks}
+              onClick={() => void handleBrokenLinkCheck()}
+            >
+              {checkingLinks ? "Başlatılıyor..." : "Bozuk linkleri tara"}
             </button>
           </div>
           <div className="admin-chart">

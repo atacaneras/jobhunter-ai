@@ -1425,3 +1425,7 @@ button {
 .job-modal-close{flex:0 0 auto;white-space:nowrap;min-width:72px;}
 .job-title-block{min-width:0;}
 .job-title-block h2,.job-title-block p{overflow-wrap:anywhere;}
+.notification-open{all:unset;display:flex;flex-direction:column;gap:2px;cursor:pointer;flex:1;min-width:0;}
+.notifications-list li{display:flex;align-items:flex-start;gap:10px;}
+.notification-delete{border:none;background:transparent;color:#9a958a;font-size:18px;line-height:1;cursor:pointer;padding:2px 4px;border-radius:8px;}
+.notification-delete:hover{color:#b42318;background:#fdf5f4;}

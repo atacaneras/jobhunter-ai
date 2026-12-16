@@ -6,6 +6,9 @@ import {
   generateCoverLetter,
   getApplications,
   getJobMatches,
+  getJob,
+  getSeenJobIds,
+  markJobSeen,
   getJobs,
   getSavedSearches,
   getSimilarJobs,
@@ -318,7 +321,21 @@ export default function JobsTab() {
       localStorage.setItem("jh_seen_jobs", JSON.stringify(Object.fromEntries(Object.keys(next).slice(-500).map(k => [k, true]))));
       return next;
     });
+    void markJobSeen(id).catch(() => undefined);
   }
+
+  useEffect(() => {
+    void (async () => {
+      try {
+        const res = await getSeenJobIds();
+        setSeenJobs((prev) => {
+          const next = { ...prev };
+          for (const id of res.ids || []) next[id] = true;
+          return next;
+        });
+      } catch {}
+    })();
+  }, []);
   const [reportOpen, setReportOpen] = useState(false);
   const [reportReason, setReportReason] = useState<JobReportReason>("broken_link");
   const [reportDetail, setReportDetail] = useState("");
@@ -628,6 +645,20 @@ export default function JobsTab() {
   useEffect(() => {
     if (selectedJob) markSeen(selectedJob.id);
   }, [selectedJob?.id]);
+
+  useEffect(() => {
+    const jobId = sessionStorage.getItem("jh_open_job");
+    if (!jobId) return;
+    sessionStorage.removeItem("jh_open_job");
+    void (async () => {
+      try {
+        const job = await getJob(jobId);
+        setSelectedJob(job);
+      } catch {
+        // ilan bulunamazsa sessiz gec
+      }
+    })();
+  }, []);
 
   useEffect(() => {
     if (!selectedJob) {

@@ -73,6 +73,8 @@ export default function ApplicationsTab() {
   const [notesDrafts, setNotesDrafts] = useState<Record<string, string>>({});
   const [statusFilter, setStatusFilter] = useState<"all" | ApplicationStatus | "due">("all");
   const [search, setSearch] = useState("");
+  const [viewMode, setViewMode] = useState<"list" | "kanban">("list");
+  const [dragOverStatus, setDragOverStatus] = useState<ApplicationStatus | null>(null);
 
   async function loadApplications() {
     setLoading(true);
@@ -234,6 +236,22 @@ export default function ApplicationsTab() {
           >
             CSV İndir
           </button>
+          <span className="apps-view-switch" role="group" aria-label="Görünüm">
+            <button
+              type="button"
+              className={viewMode === "list" ? "active" : ""}
+              onClick={() => setViewMode("list")}
+            >
+              Liste
+            </button>
+            <button
+              type="button"
+              className={viewMode === "kanban" ? "active" : ""}
+              onClick={() => setViewMode("kanban")}
+            >
+              Kanban
+            </button>
+          </span>
         </div>
       )}
 
@@ -260,6 +278,69 @@ export default function ApplicationsTab() {
             </svg>
           </span>
           <p>Filtreye uyan başvuru bulunamadı.</p>
+        </div>
+      ) : viewMode === "kanban" ? (
+        <div className="kanban-board">
+          {statusOptions.map((status) => {
+            const items = filtered.filter((application) => application.status === status);
+            return (
+              <section
+                key={status}
+                className={`kanban-column status-${status}${dragOverStatus === status ? " drag-over" : ""}`}
+                aria-label={statusLabels[status]}
+                onDragOver={(event) => {
+                  event.preventDefault();
+                  setDragOverStatus(status);
+                }}
+                onDragLeave={() => setDragOverStatus(null)}
+                onDrop={(event) => {
+                  event.preventDefault();
+                  setDragOverStatus(null);
+                  const draggedId = event.dataTransfer.getData("text/plain");
+                  const application = applications.find((item) => item.id === draggedId);
+                  if (application && application.status !== status) {
+                    void handleStatusChange(application, status);
+                  }
+                }}
+              >
+                <header className="kanban-column-head">
+                  <h2>{statusLabels[status]}</h2>
+                  <span>{items.length}</span>
+                </header>
+                {items.length === 0 ? (
+                  <p className="kanban-empty">Kart yok</p>
+                ) : (
+                  items.map((application) => {
+                    const due =
+                      isDue(application.follow_up_at) && !isClosed(application.status);
+                    return (
+                      <article
+                        key={application.id}
+                        className="kanban-card"
+                        draggable
+                        onDragStart={(event) => {
+                          event.dataTransfer.setData("text/plain", application.id);
+                          event.dataTransfer.effectAllowed = "move";
+                        }}
+                      >
+                        <h3>{application.job_title}</h3>
+                        <p className="kanban-company">{application.company}</p>
+                        {due && <span className="due-badge">Takip zamanı geldi</span>}
+                        {application.notes && (
+                          <p className="kanban-note">{application.notes}</p>
+                        )}
+                        <small>
+                          Kayıt: {formatDate(application.created_at)}
+                          {application.follow_up_at &&
+                            ` · Takip: ${formatDate(application.follow_up_at)}`}
+                        </small>
+                      </article>
+                    );
+                  })
+                )}
+              </section>
+            );
+          })}
         </div>
       ) : (
         <div className="applications-list">

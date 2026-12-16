@@ -6,8 +6,10 @@ test("profile edit persists after save and reload", async ({ page, account }) =>
 
   const nameInput = page.getByLabel(/Ad soyad/);
   await expect(nameInput).toBeVisible({ timeout: 15_000 });
-  // Profile form loads asynchronously; wait until loading finished so the
-  // initial load does not overwrite the value we type.
+  // Profile form loads asynchronously (and StrictMode may load twice);
+  // wait for the network to settle so the initial load cannot overwrite
+  // the value we type afterwards.
+  await page.waitForLoadState("networkidle");
   await expect(page.locator(".profile-loading")).toHaveCount(0, { timeout: 15_000 });
 
   const name = `E2E User ${Date.now()}`;

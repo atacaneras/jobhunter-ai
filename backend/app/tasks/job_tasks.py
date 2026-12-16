@@ -3,6 +3,7 @@ import asyncio
 from app.core.celery_app import celery_app
 from app.core.database import SessionLocal
 from app.services.job_collector import collect_jobs
+from app.services.notifications import create_follow_up_reminders
 
 
 @celery_app.task(
@@ -38,5 +39,22 @@ def collect_jobs_task(self, full_sync: bool = False, source_name: str | None = N
         db.rollback()
         raise self.retry(exc=exc, countdown=60)
 
+    finally:
+        db.close()
+
+
+@celery_app.task(
+    name="app.tasks.job_tasks.follow_up_reminders_task",
+    bind=True,
+    max_retries=1,
+)
+def follow_up_reminders_task(self):
+    db = SessionLocal()
+    try:
+        created = create_follow_up_reminders(db)
+        return {"status": "completed", "created": created}
+    except Exception as exc:
+        db.rollback()
+        raise self.retry(exc=exc, countdown=120)
     finally:
         db.close()

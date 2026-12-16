@@ -1,8 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import {
+  createSavedSearch,
+  deleteSavedSearch,
+  generateCoverLetter,
   getApplications,
   getJobMatches,
   getJobs,
+  getSavedSearches,
   getSimilarJobs,
   hideJob,
   reportJob,
@@ -15,6 +19,7 @@ import type {
   JobMatch,
   JobReportReason,
   JobSearchParams,
+  SavedSearch,
 } from "../api";
 import "./JobsPerf.css";
 
@@ -290,6 +295,13 @@ export default function JobsTab() {
     page_size: 10,
   });
   const [searchCopied, setSearchCopied] = useState(false);
+  const [savedSearches, setSavedSearches] = useState<SavedSearch[]>([]);
+  const [savingSearchOpen, setSavingSearchOpen] = useState(false);
+  const [newSearchName, setNewSearchName] = useState("");
+  const [coverLetter, setCoverLetter] = useState<string | null>(null);
+  const [coverBusy, setCoverBusy] = useState(false);
+  const [coverError, setCoverError] = useState("");
+  const [coverCopied, setCoverCopied] = useState(false);
 
   async function loadApplications() {
     try {
@@ -351,11 +363,12 @@ export default function JobsTab() {
     );
   }
 
-  async function loadJobs(page = 1) {
+  async function loadJobs(page = 1, filtersOverride?: JobSearchParams) {
+    const filters = filtersOverride ?? jobFilters;
     setJobsLoading(true);
     setJobsError("");
     try {
-      const result = await getJobs({ ...jobFilters, page, page_size: 10 });
+      const result = await getJobs({ ...filters, page, page_size: 10 });
       setJobs(result.items);
       setJobsTotal(result.total);
       setJobsPage(result.page);
@@ -394,6 +407,7 @@ export default function JobsTab() {
       void loadJobMatches(urlState.page);
     }
     void loadApplications();
+    void loadSavedSearches();
     // Yalnizca ilk yuklemede URL'deki durum uygulanir.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -429,6 +443,93 @@ export default function JobsTab() {
     }
   }
 
+  async function loadSavedSearches() {
+    try {
+      setSavedSearches(await getSavedSearches());
+    } catch {
+      // Kayitli aramalar yuklenemezse ilanlar yine gosterilir.
+    }
+  }
+
+  function currentCriteria(): Record<string, unknown> {
+    return {
+      view: jobsView,
+      q: jobFilters.search || "",
+      location: jobFilters.location || "",
+      work_mode: jobFilters.work_mode || "",
+      type: jobFilters.employment_type || "",
+      source: jobFilters.source || "",
+      min_score: minScore,
+      hide_tracked: hideTracked,
+    };
+  }
+
+  async function handleSaveSearch() {
+    const name = newSearchName.trim();
+    if (!name) return;
+    try {
+      const created = await createSavedSearch(name, currentCriteria());
+      setSavedSearches((previous) => [created, ...previous]);
+      setNewSearchName("");
+      setSavingSearchOpen(false);
+      setApplicationMessage("Arama kaydedildi.");
+    } catch {
+      setApplicationMessage("Arama kaydedilemedi.");
+    }
+  }
+
+  async function handleDeleteSearch(id: string) {
+    try {
+      await deleteSavedSearch(id);
+      setSavedSearches((previous) => previous.filter((item) => item.id !== id));
+    } catch {
+      setApplicationMessage("Arama silinemedi.");
+    }
+  }
+
+  function applySavedSearch(search: SavedSearch) {
+    const criteria = search.criteria || {};
+    const view = criteria.view === "all" ? "all" : "matches";
+    const filters: JobSearchParams = {
+      search: String(criteria.q || ""),
+      location: String(criteria.location || ""),
+      work_mode: String(criteria.work_mode || ""),
+      employment_type: String(criteria.type || ""),
+      source: String(criteria.source || ""),
+      page: 1,
+      page_size: 10,
+    };
+    const nextMin = Number(criteria.min_score) || 0;
+    const nextHide = criteria.hide_tracked === true;
+
+    setJobsView(view);
+    setJobFilters(filters);
+    setMinScore(nextMin);
+    setHideTracked(nextHide);
+    setVisibleJobs(JOB_RENDER_BATCH);
+    setVisibleMatches(JOB_RENDER_BATCH);
+
+    if (view === "all") {
+      void loadJobs(1, filters);
+    } else {
+      void loadJobMatches(1, { minScore: nextMin, hideTracked: nextHide });
+    }
+  }
+
+  async function handleGenerateCoverLetter(job: Job) {
+    setCoverBusy(true);
+    setCoverError("");
+    setCoverCopied(false);
+    try {
+      const result = await generateCoverLetter(job.id);
+      setCoverLetter(result.cover_letter);
+    } catch (err) {
+      setCoverError(err instanceof Error ? err.message : "Ön yazı hazırlanemadı.");
+    } finally {
+      setCoverBusy(false);
+    }
+  }
+
   async function handleHideJob(job: Job) {
     try {
       await hideJob(job.id);
@@ -461,6 +562,9 @@ export default function JobsTab() {
     setReportOpen(false);
     setReportDetail("");
     setReportError("");
+    setCoverLetter(null);
+    setCoverError("");
+    setCoverCopied(false);
   }, [selectedJob]);
 
   useEffect(() => {
@@ -589,6 +693,41 @@ export default function JobsTab() {
             )}
           </div>
 
+          {(coverBusy || coverLetter !== null || coverError !== "") && (
+            <div className="cover-letter-panel">
+              {coverBusy ? (
+                <p>Ön yazı hazırlanıyor...</p>
+              ) : coverError ? (
+                <div className="message error">{coverError}</div>
+              ) : (
+                <>
+                  <textarea value={coverLetter ?? ""} readOnly rows={10} aria-label="Ön yazı taslağı" />
+                  <div className="cover-letter-actions">
+                    <button
+                      type="button"
+                      className="job-report-submit"
+                      onClick={() => {
+                        if (!coverLetter) return;
+                        void navigator.clipboard
+                          .writeText(coverLetter)
+                          .then(() => {
+                            setCoverCopied(true);
+                            window.setTimeout(() => setCoverCopied(false), 2000);
+                          })
+                          .catch(() => undefined);
+                      }}
+                    >
+                      {coverCopied ? "Kopyalandı ✓" : "Ön yazıyı kopyala"}
+                    </button>
+                    <button type="button" className="job-report-cancel" onClick={() => setCoverLetter(null)}>
+                      Kapat
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+
           {reportOpen && (
             <form className="job-report-form" onSubmit={(event) => void handleReportSubmit(event, job)}>
               <label htmlFor="job-report-reason">Bildirim nedeni</label>
@@ -628,6 +767,7 @@ export default function JobsTab() {
             <button type="button" className="job-detail-button job-copy-button" onClick={() => void handleHideJob(job)}>Gizle</button>
             <button type="button" className="job-detail-button job-copy-button" onClick={() => setReportOpen((open) => !open)}>Bildir</button>
             <button type="button" className="job-detail-button job-copy-button" onClick={() => void handleCopyLink(job)}>{copiedJobId === job.id ? "Kopyalandı ✓" : "Linki kopyala"}</button>
+            <button type="button" className="job-detail-button job-copy-button" onClick={() => void handleGenerateCoverLetter(job)} disabled={coverBusy}>Ön yazı hazırla</button>
             <span className="job-actions-inline">{renderApplicationActions(job)}</span>
             <a href={job.application_url} target="_blank" rel="noopener noreferrer" className="job-apply-link">İlana git →</a>
           </div>
@@ -654,6 +794,50 @@ export default function JobsTab() {
         <button type="button" className={jobsView === "all" ? "active" : ""} onClick={() => { setJobsView("all"); void loadJobs(1); }}>
           Tüm İlanlar
         </button>
+      </div>
+
+      <div className="saved-searches-bar">
+        <button
+          type="button"
+          className="saved-search-toggle"
+          onClick={() => setSavingSearchOpen((open) => !open)}
+        >
+          Aramayı kaydet
+        </button>
+        {savingSearchOpen && (
+          <span className="saved-search-form">
+            <input
+              type="text"
+              value={newSearchName}
+              maxLength={120}
+              placeholder="Arama adı (ör. Remote Python)"
+              onChange={(event) => setNewSearchName(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") void handleSaveSearch();
+              }}
+            />
+            <button type="button" onClick={() => void handleSaveSearch()} disabled={!newSearchName.trim()}>
+              Kaydet
+            </button>
+            <button type="button" onClick={() => setSavingSearchOpen(false)}>
+              Vazgeç
+            </button>
+          </span>
+        )}
+        {savedSearches.map((search) => (
+          <span key={search.id} className="saved-search-chip">
+            <button type="button" onClick={() => applySavedSearch(search)}>
+              {search.name}
+            </button>
+            <button
+              type="button"
+              aria-label={`${search.name} aramasını sil`}
+              onClick={() => void handleDeleteSearch(search.id)}
+            >
+              ×
+            </button>
+          </span>
+        ))}
       </div>
 
       {applicationMessage && <div className="message success">{applicationMessage}</div>}

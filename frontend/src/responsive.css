@@ -857,3 +857,268 @@ button {
   min-width: 0;
 }
 .admin-history-error { color: #b3261e; overflow-wrap: anywhere; }
+
+/* --- Bildirim zili ------------------------------------------------------ */
+.notifications-bell-wrap { position: relative; display: inline-flex; }
+.notifications-bell {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+}
+.notifications-bell:hover { background: rgba(255, 255, 255, 0.1); }
+.notifications-badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #e8b64c;
+  color: #14213d;
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.notifications-panel {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  width: min(360px, calc(100vw - 24px));
+  max-height: min(480px, 70vh);
+  overflow-y: auto;
+  background: #fff;
+  border: 1px solid #e3e0d8;
+  border-radius: 14px;
+  box-shadow: 0 18px 40px rgba(20, 33, 61, 0.22);
+  z-index: 120;
+  text-align: left;
+}
+.notifications-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-bottom: 1px solid #eeece6;
+}
+.notifications-panel-head strong { color: #14213d; font-size: 15px; }
+.notifications-panel-head button {
+  background: none;
+  border: none;
+  color: #0f766e;
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+  padding: 4px 2px;
+}
+.notifications-empty { margin: 0; padding: 18px 16px; color: #6f6a61; font-size: 14px; }
+.notifications-list { list-style: none; margin: 0; padding: 0; }
+.notifications-list li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 16px;
+  border-bottom: 1px solid #f2efe8;
+}
+.notifications-list li.unread { background: #f4f8f7; }
+.notifications-list strong { color: #14213d; font-size: 14px; overflow-wrap: anywhere; }
+.notifications-list span { color: #3d4756; font-size: 13px; overflow-wrap: anywhere; }
+.notifications-list small { color: #9a958a; font-size: 12px; }
+
+/* --- Kayitli aramalar ---------------------------------------------------- */
+.saved-searches-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 16px;
+}
+.saved-search-toggle {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid #d8dee8;
+  background: #fff;
+  color: #14213d;
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+}
+.saved-search-toggle:hover { border-color: #14213d; }
+.saved-search-form { display: inline-flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.saved-search-form input {
+  height: 38px;
+  min-width: 180px;
+  border: 1px solid #d7deeb;
+  border-radius: 10px;
+  padding: 0 12px;
+  font-size: 14px;
+  background: #fff;
+}
+.saved-search-form button {
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid #14213d;
+  background: #14213d;
+  color: #fff;
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+}
+.saved-search-form button:last-child { background: #fff; color: #3d4756; border-color: #d8dee8; }
+.saved-search-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 36px;
+  padding-left: 6px;
+  border-radius: 999px;
+  border: 1px solid #d8dee8;
+  background: #f4f6fa;
+  font-size: 13px;
+}
+.saved-search-chip > button:first-child {
+  background: none;
+  border: none;
+  color: #14213d;
+  font-weight: 600;
+  font-size: 13px;
+  padding: 0 4px 0 8px;
+  cursor: pointer;
+}
+.saved-search-chip > button:last-child {
+  background: none;
+  border: none;
+  color: #8a93a5;
+  font-size: 16px;
+  line-height: 1;
+  padding: 0 10px 0 2px;
+  cursor: pointer;
+}
+
+/* --- On yazi paneli ------------------------------------------------------ */
+.cover-letter-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border: 1px solid #e3e0d8;
+  border-radius: 12px;
+  background: #fbfaf7;
+  padding: 16px;
+  margin-top: 18px;
+}
+.cover-letter-panel textarea {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #d7deeb;
+  border-radius: 10px;
+  padding: 12px 14px;
+  background: #fff;
+  font-size: 14px;
+  line-height: 1.6;
+  resize: vertical;
+}
+.cover-letter-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+/* --- Basvurular gorunum secimi + Kanban ---------------------------------- */
+.apps-view-switch {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--jh-line, #e6e2d8);
+  border-radius: 999px;
+  background: var(--jh-soft, #f3f1ec);
+}
+.apps-view-switch button {
+  border: none;
+  background: transparent;
+  color: #475069;
+  font-weight: 600;
+  font-size: 13px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.apps-view-switch button.active { background: #14213d; color: #fff; }
+.kanban-board {
+  display: flex;
+  gap: 14px;
+  overflow-x: auto;
+  padding-bottom: 14px;
+  align-items: flex-start;
+  -webkit-overflow-scrolling: touch;
+}
+.kanban-column {
+  flex: 0 0 264px;
+  width: 264px;
+  min-height: 200px;
+  background: #f4f2ec;
+  border: 1px solid #e6e2d8;
+  border-radius: 14px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.kanban-column.drag-over { outline: 2px dashed #0f766e; outline-offset: -6px; }
+.kanban-column-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.kanban-column-head h2 { margin: 0; font-size: 14px; color: #14213d; }
+.kanban-column-head span {
+  background: #fff;
+  border: 1px solid #ddd6c8;
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #3d4756;
+}
+.kanban-empty { margin: 0; color: #9a958a; font-size: 13px; text-align: center; padding: 18px 0; }
+.kanban-card {
+  background: #fff;
+  border: 1px solid #e3e0d8;
+  border-radius: 12px;
+  padding: 14px;
+  cursor: grab;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.kanban-card:active { cursor: grabbing; }
+.kanban-card h3 { margin: 0; font-size: 15px; color: #14213d; overflow-wrap: anywhere; }
+.kanban-company { margin: 0; color: #6f6a61; font-size: 13px; overflow-wrap: anywhere; }
+.kanban-note {
+  margin: 0;
+  color: #3d4756;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.kanban-card small { color: #9a958a; font-size: 12px; }
+.kanban-card .due-badge { align-self: flex-start; }
+
+@media (max-width: 640px) {
+  .kanban-column { flex-basis: 78vw; width: 78vw; }
+  .notifications-panel { right: -8px; }
+  .saved-search-form input { flex: 1 1 100%; }
+}

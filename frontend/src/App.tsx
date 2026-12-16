@@ -1,6 +1,12 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import { getMe, logout } from "./api";
-import type { User } from "./api";
+import {
+  getMe,
+  getNotifications,
+  getUnreadNotificationCount,
+  logout,
+  markAllNotificationsRead,
+} from "./api";
+import type { JobNotification, User } from "./api";
 import AuthScreen from "./components/AuthScreen";
 import "./style.css";
 import "./responsive.css";
@@ -20,6 +26,92 @@ function TabLoading() {
         <div className="skeleton-card" />
       </div>
     </section>
+  );
+}
+
+function NotificationsBell() {
+  const [unread, setUnread] = useState(0);
+  const [open, setOpen] = useState(false);
+  const [items, setItems] = useState<JobNotification[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function loadCount() {
+      try {
+        const result = await getUnreadNotificationCount();
+        if (!cancelled) setUnread(result.count);
+      } catch {
+        // Bildirim sayisi alinamazsa zil yine de gosterilir.
+      }
+    }
+    void loadCount();
+    const timer = window.setInterval(() => void loadCount(), 60_000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, []);
+
+  async function togglePanel() {
+    const nextOpen = !open;
+    setOpen(nextOpen);
+    if (nextOpen) {
+      try {
+        setItems(await getNotifications(false));
+      } catch {
+        setItems([]);
+      }
+    }
+  }
+
+  async function handleMarkAllRead() {
+    try {
+      await markAllNotificationsRead();
+      setUnread(0);
+      setItems((previous) => previous.map((item) => ({ ...item, is_read: true })));
+    } catch {
+      // Sessiz gec: panel yine de kapanabilir durumda kalir.
+    }
+  }
+
+  return (
+    <div className="notifications-bell-wrap">
+      <button
+        type="button"
+        className="notifications-bell"
+        aria-label={unread > 0 ? `Bildirimler (${unread} okunmamış)` : "Bildirimler"}
+        aria-expanded={open}
+        onClick={() => void togglePanel()}
+      >
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" /></svg>
+        {unread > 0 && <span className="notifications-badge">{unread > 99 ? "99+" : unread}</span>}
+      </button>
+      {open && (
+        <div className="notifications-panel">
+          <div className="notifications-panel-head">
+            <strong>Bildirimler</strong>
+            {unread > 0 && (
+              <button type="button" onClick={() => void handleMarkAllRead()}>
+                Tümünü okundu işaretle
+              </button>
+            )}
+          </div>
+          {items.length === 0 ? (
+            <p className="notifications-empty">Henüz bildirimin yok.</p>
+          ) : (
+            <ul className="notifications-list">
+              {items.map((item) => (
+                <li key={item.id} className={item.is_read ? "" : "unread"}>
+                  <strong>{item.title}</strong>
+                  {item.body && <span>{item.body}</span>}
+                  <small>{new Date(item.created_at).toLocaleString("tr-TR")}</small>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -92,6 +184,7 @@ function App() {
         </a>
 
         <div className="topbar-actions">
+          <NotificationsBell />
           <span className="topbar-email">{user.email}</span>
           <button className="logout-button" onClick={handleLogout}>
             Çıkış yap

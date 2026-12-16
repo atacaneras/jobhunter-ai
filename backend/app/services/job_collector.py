@@ -364,6 +364,13 @@ async def collect_jobs(
             mark_source_failed(db, source.name, error, event)
             raise
 
+    try:
+        from app.services.notifications import notify_saved_searches
+
+        notify_saved_searches(db)
+    except Exception:
+        db.rollback()
+
     return {
         "created": created_count,
         "updated": updated_count,

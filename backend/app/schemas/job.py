@@ -129,3 +129,37 @@ class AdminJobReportResponse(BaseModel):
 
 class ReportResolveRequest(BaseModel):
     action: Literal["dismiss", "deactivate"]
+
+
+class SavedSearchCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    criteria: dict = Field(default_factory=dict)
+
+
+class SavedSearchResponse(BaseModel):
+    id: UUID
+    name: str
+    criteria: dict
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class NotificationResponse(BaseModel):
+    id: UUID
+    kind: str
+    title: str
+    body: str
+    payload: dict
+    is_read: bool
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class UnreadCountResponse(BaseModel):
+    count: int
+
+
+class CoverLetterResponse(BaseModel):
+    cover_letter: str

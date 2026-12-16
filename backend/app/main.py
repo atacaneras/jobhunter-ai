@@ -10,6 +10,7 @@ from app.api.routes.career import router as career_router
 from app.api.routes.jobs import router as jobs_router
 from app.api.routes.admin import router as admin_router
 from app.api.routes.applications import router as applications_router
+from app.api.routes.saved_searches import router as saved_searches_router
 
 app = FastAPI(
     title=settings.app_name,
@@ -49,6 +50,7 @@ app.include_router(career_router, prefix="/api")
 app.include_router(jobs_router, prefix="/api")
 app.include_router(admin_router, prefix="/api")
 app.include_router(applications_router, prefix="/api")
+app.include_router(saved_searches_router, prefix="/api")
 
 @app.get("/")
 def root():

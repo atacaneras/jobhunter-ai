@@ -34,4 +34,10 @@ test("application appears in the applications tab and can be filtered", async ({
     await filter.selectOption("applied");
     await expect(page.locator(".application-card").first()).toBeVisible();
   }
+
+  await page.getByRole("button", { name: "Kanban", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Başvuruldu" })).toBeVisible({
+    timeout: 10_000,
+  });
+  await expect(page.locator(".kanban-card").first()).toBeVisible();
 });

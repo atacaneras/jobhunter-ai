@@ -11,7 +11,7 @@ from app.core.database import get_db
 from app.models.job import Job
 from app.models.job_report import HiddenJob, JobReport
 from app.models.user import User
-from app.schemas.job import JobHideResponse, JobReportCreate, JobReportResponse, JobResponse, JobSearchResponse
+from app.schemas.job import CoverLetterResponse, JobHideResponse, JobReportCreate, JobReportResponse, JobResponse, JobSearchResponse
 from app.models.profile import UserProfile
 from app.models.application import Application
 from app.schemas.job import JobMatchResponse, JobMatchSearchResponse
@@ -22,6 +22,7 @@ from app.services.job_matcher import (
     normalize,
 )
 from app.api.deps import get_current_admin
+from app.services.cover_letter import build_cover_letter
 from app.tasks.job_tasks import collect_jobs_task
 from app.core.celery_app import celery_app
 
@@ -378,6 +379,31 @@ def report_job(
     db.commit()
     db.refresh(report)
     return report
+
+
+@router.post("/{job_id}/cover-letter", response_model=CoverLetterResponse)
+def create_cover_letter(
+    job_id: UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    job = db.query(Job).filter(Job.id == job_id, Job.is_active.is_(True)).first()
+    if job is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Job not found.")
+
+    profile = (
+        db.query(UserProfile).filter(UserProfile.user_id == current_user.id).first()
+    )
+    if profile is None:
+        profile = UserProfile(user_id=current_user.id)
+        db.add(profile)
+        db.commit()
+        db.refresh(profile)
+
+    match_data = calculate_job_match(profile, job)
+    return CoverLetterResponse(
+        cover_letter=build_cover_letter(profile, job, match_data)
+    )
 
 
 @router.post("/{job_id}/hide", response_model=JobHideResponse)

@@ -31,5 +31,9 @@ celery_app.conf.update(
             "schedule": crontab(hour=3, minute=0),
             "kwargs": {"full_sync": True},
         },
+        "follow-up-reminders-daily": {
+            "task": "app.tasks.job_tasks.follow_up_reminders_task",
+            "schedule": crontab(hour=9, minute=0),
+        },
     },
 )

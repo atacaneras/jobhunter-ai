@@ -691,6 +691,63 @@ export async function deactivateJob(jobId: string) {
   );
 }
 
+export interface SavedSearch {
+  id: string;
+  name: string;
+  criteria: Record<string, unknown>;
+  created_at: string;
+}
+
+export async function getSavedSearches() {
+  return request<SavedSearch[]>("/saved-searches", {}, true);
+}
+
+export async function createSavedSearch(name: string, criteria: Record<string, unknown>) {
+  return request<SavedSearch>(
+    "/saved-searches",
+    { method: "POST", body: JSON.stringify({ name, criteria }) },
+    true
+  );
+}
+
+export async function deleteSavedSearch(id: string) {
+  return request<{ deleted: boolean }>(`/saved-searches/${id}`, { method: "DELETE" }, true);
+}
+
+export interface JobNotification {
+  id: string;
+  kind: string;
+  title: string;
+  body: string;
+  payload: Record<string, unknown>;
+  is_read: boolean;
+  created_at: string;
+}
+
+export async function getNotifications(unreadOnly = false) {
+  return request<JobNotification[]>(
+    `/notifications?unread_only=${unreadOnly}&limit=50`,
+    {},
+    true
+  );
+}
+
+export async function getUnreadNotificationCount() {
+  return request<{ count: number }>("/notifications/unread-count", {}, true);
+}
+
+export async function markAllNotificationsRead() {
+  return request<{ updated: number }>("/notifications/read-all", { method: "POST" }, true);
+}
+
+export async function generateCoverLetter(jobId: string) {
+  return request<{ cover_letter: string }>(
+    `/jobs/${jobId}/cover-letter`,
+    { method: "POST" },
+    true
+  );
+}
+
 export async function getAdminSources() {
   return request<SourceListResponse>("/admin/sources", {}, true);
 }

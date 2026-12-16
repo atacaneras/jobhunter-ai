@@ -1,4 +1,5 @@
 import json
+import time
 
 from google import genai
 from google.genai import types
@@ -85,20 +86,36 @@ CV TEXT:
 </cv>
 """
 
-    response = client.models.generate_content(
-        model=settings.gemini_model,
-        contents=prompt,
-        config=types.GenerateContentConfig(
-            response_mime_type="application/json",
-            temperature=0.1,
-        ),
-    )
+    last_error: Exception | None = None
 
-    if not response.text:
-        raise ValueError("The AI provider returned an empty response.")
+    for attempt in range(2):
+        try:
+            response = client.models.generate_content(
+                model=settings.gemini_model,
+                contents=prompt,
+                config=types.GenerateContentConfig(
+                    response_mime_type="application/json",
+                    temperature=0.1,
+                ),
+            )
 
-    try:
-        data = json.loads(response.text)
-        return CVAnalysisResponse.model_validate(data)
-    except (json.JSONDecodeError, ValidationError) as exc:
-        raise ValueError("The AI returned an invalid analysis result.") from exc
+            if not response.text:
+                raise ValueError("The AI provider returned an empty response.")
+
+            try:
+                data = json.loads(response.text)
+                return CVAnalysisResponse.model_validate(data)
+            except (json.JSONDecodeError, ValidationError) as exc:
+                raise ValueError(
+                    "The AI returned an invalid analysis result."
+                ) from exc
+        except ValueError:
+            raise
+        except Exception as exc:
+            # Gecici saglayici hatalari (ozellikle 429 kota siniri) icin
+            # kisa beklemeyle bir kez daha dene.
+            last_error = exc
+            if attempt == 0:
+                time.sleep(2)
+
+    raise last_error  # type: ignore[misc]

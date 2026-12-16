@@ -963,13 +963,6 @@ export default function JobsTab() {
         );
       })()}
 
-      {jobsView === "matches" && (
-        <div className="jobs-sort-bar">
-          <span>Sırala:</span>
-          <button type="button" className={sortBy === "score" ? "active" : ""} onClick={() => setSortBy("score")}>En yüksek eşleşme</button>
-          <button type="button" className={sortBy === "newest" ? "active" : ""} onClick={() => setSortBy("newest")}>En yeni</button>
-        </div>
-      )}
 
       {applicationMessage && <div className="message success">{applicationMessage}</div>}
 

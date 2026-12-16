@@ -1420,3 +1420,8 @@ button {
   .job-actions-inline{width:100%;}
   .job-actions-inline .job-actions{width:100%;}
 }
+.job-modal-header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;}
+.job-modal-header > div:first-child{min-width:0;flex:1;}
+.job-modal-close{flex:0 0 auto;white-space:nowrap;min-width:72px;}
+.job-title-block{min-width:0;}
+.job-title-block h2,.job-title-block p{overflow-wrap:anywhere;}

@@ -11,7 +11,7 @@ jobs:
 
     services:
       postgres:
-        image: postgres:16-alpine
+        image: mirror.gcr.io/library/postgres:16-alpine
         env:
           POSTGRES_DB: jobhunter_test
           POSTGRES_USER: jobhunter
@@ -50,7 +50,7 @@ jobs:
 
     services:
       postgres:
-        image: postgres:16-alpine
+        image: mirror.gcr.io/library/postgres:16-alpine
         env:
           POSTGRES_DB: jobhunter_migrate
           POSTGRES_USER: jobhunter

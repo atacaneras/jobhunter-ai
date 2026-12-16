@@ -1,6 +1,6 @@
 services:
   db:
-    image: postgres:16-alpine
+    image: mirror.gcr.io/library/postgres:16-alpine
     container_name: jobhunter-db
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-jobhunter}
@@ -17,7 +17,7 @@ services:
       retries: 10
 
   redis:
-    image: redis:7-alpine
+    image: mirror.gcr.io/library/redis:7-alpine
     container_name: jobhunter-redis
     ports:
       - "6379:6379"

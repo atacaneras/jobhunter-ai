@@ -24,6 +24,7 @@ class ApplicationUpdate(BaseModel):
     status: ApplicationStatus | None = None
     notes: str | None = None
     follow_up_at: datetime | None = None
+    interview_at: datetime | None = None
 
 
 class ApplicationEventResponse(BaseModel):
@@ -46,6 +47,7 @@ class ApplicationResponse(BaseModel):
     notes: str | None
     applied_at: datetime | None
     follow_up_at: datetime | None
+    interview_at: datetime | None = None
     created_at: datetime
     updated_at: datetime
     events: list[ApplicationEventResponse] = Field(default_factory=list)

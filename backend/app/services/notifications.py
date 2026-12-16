@@ -65,6 +65,18 @@ def notify_saved_searches(db: Session) -> int:
     profiles: dict[str, UserProfile | None] = {}
 
     for search in searches:
+        if not search.notify_in_app and not search.notify_email:
+            search.last_checked_at = now
+            continue
+
+        # Gunluk ozet: ayni gun icinde tekrar bildirim gonderme.
+        if search.frequency == "daily" and search.last_checked_at:
+            last = search.last_checked_at
+            if last.tzinfo is None:
+                last = last.replace(tzinfo=timezone.utc)
+            if last.date() >= now.date():
+                continue
+
         since = search.last_checked_at or search.created_at
         criteria = search.criteria or {}
 
@@ -89,23 +101,25 @@ def notify_saved_searches(db: Session) -> int:
         for job in jobs:
             if not _matches_criteria(job, criteria, profile):
                 continue
-            db.add(
-                Notification(
-                    user_id=search.user_id,
-                    kind="saved_search",
-                    title=f"Yeni eşleşme: {job.title}",
-                    body=f"{job.company}" + (f" · {job.location}" if job.location else ""),
-                    payload={
-                        "saved_search_id": str(search.id),
-                        "job_id": str(job.id),
-                    },
-                    is_read=False,
+            if search.notify_in_app:
+                db.add(
+                    Notification(
+                        user_id=search.user_id,
+                        kind="saved_search",
+                        title=f"Yeni eşleşme: {job.title}",
+                        body=f"{job.company}" + (f" · {job.location}" if job.location else ""),
+                        payload={
+                            "saved_search_id": str(search.id),
+                            "job_id": str(job.id),
+                        },
+                        is_read=False,
+                    )
                 )
-            )
-            created += 1
-            mail_lines.setdefault(str(search.user_id), []).append(
-                f"- {job.title} ({job.company})"
-            )
+                created += 1
+            if search.notify_email:
+                mail_lines.setdefault(str(search.user_id), []).append(
+                    f"- {job.title} ({job.company})"
+                )
 
         search.last_checked_at = now
 

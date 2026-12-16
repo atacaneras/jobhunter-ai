@@ -38,6 +38,7 @@ def build_response(db: Session, application: Application) -> ApplicationResponse
         notes=application.notes,
         applied_at=application.applied_at,
         follow_up_at=application.follow_up_at,
+        interview_at=application.interview_at,
         created_at=application.created_at,
         updated_at=application.updated_at,
         events=[
@@ -183,6 +184,9 @@ def update_application(
 
     if "follow_up_at" in data:
         application.follow_up_at = data["follow_up_at"]
+
+    if "interview_at" in data:
+        application.interview_at = data["interview_at"]
 
     db.commit()
     db.refresh(application)

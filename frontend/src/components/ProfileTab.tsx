@@ -18,7 +18,12 @@ import {
 import type { SecurityUser } from "../securityApi";
 import "./Security.css";
 
+const ONBOARDING_KEY = "jh_onboarding_done_v1";
+
 export default function ProfileTab() {
+  const [onboardingDismissed, setOnboardingDismissed] = useState(
+    () => localStorage.getItem(ONBOARDING_KEY) === "1"
+  );
   const [profileForm, setProfileForm] = useState<ProfileForm>(emptyProfile);
   const [profileLoading, setProfileLoading] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
@@ -113,6 +118,42 @@ export default function ProfileTab() {
                   Profil düzenleme
                 </div>
               </section>
+
+              {!profileLoading && !onboardingDismissed && completeness < 100 && (
+                <section className="profile-section onboarding-card">
+                  <div className="onboarding-head">
+                    <div>
+                      <span className="eyebrow">HIZLI BAŞLANGIÇ</span>
+                      <h2>Profilini 3 adımda güçlendir</h2>
+                      <p>Eşleşme kalitesi ve ön yazılar bu bilgilere göre kişiselleşir.</p>
+                    </div>
+                    <button
+                      type="button"
+                      className="admin-secondary-button"
+                      onClick={() => {
+                        localStorage.setItem(ONBOARDING_KEY, "1");
+                        setOnboardingDismissed(true);
+                      }}
+                    >
+                      Gizle
+                    </button>
+                  </div>
+                  <ol className="onboarding-steps">
+                    <li className={profileForm.skills.length >= 3 ? "done" : ""}>
+                      <strong>1. CV yükle ve analiz et</strong>
+                      <span>CV’ni yükle, “CV’yi analiz et” de; bulunanları seçip profile kaydet.</span>
+                    </li>
+                    <li className={(profileForm.target_job_titles.length >= 1 && profileForm.experience_level !== "") ? "done" : ""}>
+                      <strong>2. Hedefini belirle</strong>
+                      <span>Hedef pozisyon ve deneyim seviyeni ekle.</span>
+                    </li>
+                    <li className={(profileForm.preferred_locations.length >= 1 || profileForm.work_modes.length >= 1) ? "done" : ""}>
+                      <strong>3. Tercihlerini ekle</strong>
+                      <span>Konum/çalışma modeli tercihi, sana uyan ilanları öne çıkarır.</span>
+                    </li>
+                  </ol>
+                </section>
+              )}
 
               {!profileLoading && (
               <section className="profile-section completeness-card">

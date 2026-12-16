@@ -11,6 +11,7 @@ from app.schemas.job import (
     NotificationResponse,
     SavedSearchCreate,
     SavedSearchResponse,
+    SavedSearchUpdate,
     UnreadCountResponse,
 )
 
@@ -31,6 +32,9 @@ def create_saved_search(
         user_id=current_user.id,
         name=payload.name.strip(),
         criteria=payload.criteria or {},
+        notify_in_app=payload.notify_in_app,
+        notify_email=payload.notify_email,
+        frequency=payload.frequency,
     )
     db.add(search)
     db.commit()
@@ -49,6 +53,33 @@ def list_saved_searches(
         .order_by(SavedSearch.created_at.desc())
         .all()
     )
+
+
+@router.patch("/saved-searches/{search_id}", response_model=SavedSearchResponse)
+def update_saved_search(
+    search_id: UUID,
+    payload: SavedSearchUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    search = (
+        db.query(SavedSearch)
+        .filter(SavedSearch.id == search_id, SavedSearch.user_id == current_user.id)
+        .first()
+    )
+    if search is None:
+        raise HTTPException(status_code=404, detail="Saved search not found.")
+
+    if payload.notify_in_app is not None:
+        search.notify_in_app = payload.notify_in_app
+    if payload.notify_email is not None:
+        search.notify_email = payload.notify_email
+    if payload.frequency is not None:
+        search.frequency = payload.frequency
+
+    db.commit()
+    db.refresh(search)
+    return search
 
 
 @router.delete("/saved-searches/{search_id}")

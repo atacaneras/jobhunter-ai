@@ -149,6 +149,23 @@ export default function ApplicationsTab() {
     }
   }
 
+  async function handleInterview(application: Application, value: string) {
+    setSavingId(application.id);
+    setError("");
+    setSuccess("");
+    try {
+      const updated = await updateApplication(application.id, {
+        interview_at: value ? `${value}T00:00:00Z` : null,
+      });
+      replaceApplication(updated);
+      setSuccess("Görüşme tarihi güncellendi.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Görüşme tarihi güncellenemedi.");
+    } finally {
+      setSavingId(null);
+    }
+  }
+
   async function handleDelete(application: Application) {
     if (!window.confirm("Bu başvuru kaydını silmek istediğine emin misin?")) return;
     setSavingId(application.id);
@@ -331,8 +348,8 @@ export default function ApplicationsTab() {
                         )}
                         <small>
                           Kayıt: {formatDate(application.created_at)}
-                          {application.follow_up_at &&
-                            ` · Takip: ${formatDate(application.follow_up_at)}`}
+                          {application.follow_up_at && ` · Takip: ${formatDate(application.follow_up_at)}`}
+                          {application.interview_at && ` · Görüşme: ${formatDate(application.interview_at)}`}
                         </small>
                       </article>
                     );
@@ -376,6 +393,8 @@ export default function ApplicationsTab() {
                       Takip: {formatDate(application.follow_up_at)}{due ? " (zamanı geldi)" : ""}
                     </span>
                   )}
+                  {application.interview_at && <span>Görüşme: {formatDate(application.interview_at)}</span>}
+                  <span>Son güncelleme: {formatDate(application.updated_at)}</span>
                   <a href={application.application_url} target="_blank" rel="noopener noreferrer">İlanı aç →</a>
                 </div>
 
@@ -407,11 +426,18 @@ export default function ApplicationsTab() {
                       value={application.follow_up_at ? application.follow_up_at.slice(0, 10) : ""}
                       onChange={(event) => void handleFollowUp(application, event.target.value)}
                     />
+                    <label style={{ marginTop: 10 }}>Görüşme tarihi</label>
+                    <input
+                      type="date"
+                      value={application.interview_at ? application.interview_at.slice(0, 10) : ""}
+                      onChange={(event) => void handleInterview(application, event.target.value)}
+                    />
                   </div>
                 </div>
 
                 {application.events.length > 0 && (
                   <div className="application-timeline">
+                    <strong className="timeline-title">Durum geçmişi</strong>
                     {application.events.map((event) => (
                       <span key={event.id}>{statusLabels[event.status]} · {formatDate(event.created_at)}</span>
                     ))}

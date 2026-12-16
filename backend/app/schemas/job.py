@@ -135,12 +135,24 @@ class ReportResolveRequest(BaseModel):
 class SavedSearchCreate(BaseModel):
     name: str = Field(min_length=1, max_length=120)
     criteria: dict = Field(default_factory=dict)
+    notify_in_app: bool = True
+    notify_email: bool = True
+    frequency: Literal["instant", "daily"] = "instant"
+
+
+class SavedSearchUpdate(BaseModel):
+    notify_in_app: bool | None = None
+    notify_email: bool | None = None
+    frequency: Literal["instant", "daily"] | None = None
 
 
 class SavedSearchResponse(BaseModel):
     id: UUID
     name: str
     criteria: dict
+    notify_in_app: bool
+    notify_email: bool
+    frequency: str
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)

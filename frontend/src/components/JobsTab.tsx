@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import {
   createSavedSearch,
   deleteSavedSearch,
+  updateSavedSearch,
   generateCoverLetter,
   getApplications,
   getJobMatches,
@@ -304,6 +305,7 @@ export default function JobsTab() {
   const [savedSearches, setSavedSearches] = useState<SavedSearch[]>([]);
   const [savingSearchOpen, setSavingSearchOpen] = useState(false);
   const [newSearchName, setNewSearchName] = useState("");
+  const [editingSearchId, setEditingSearchId] = useState<string | null>(null);
   const [coverLetter, setCoverLetter] = useState<string | null>(null);
   const [coverBusy, setCoverBusy] = useState(false);
   const [coverError, setCoverError] = useState("");
@@ -482,6 +484,15 @@ export default function JobsTab() {
       setApplicationMessage("Arama kaydedildi.");
     } catch {
       setApplicationMessage("Arama kaydedilemedi.");
+    }
+  }
+
+  async function handleUpdateSearch(id: string, data: { notify_in_app?: boolean; notify_email?: boolean; frequency?: "instant" | "daily" }) {
+    try {
+      const updated = await updateSavedSearch(id, data);
+      setSavedSearches((previous) => previous.map((item) => (item.id === id ? updated : item)));
+    } catch {
+      setApplicationMessage("Arama ayarı güncellenemedi.");
     }
   }
 
@@ -859,6 +870,13 @@ export default function JobsTab() {
             </button>
             <button
               type="button"
+              aria-label={`${search.name} bildirim ayarları`}
+              onClick={() => setEditingSearchId((v) => v === search.id ? null : search.id)}
+            >
+              ⚙
+            </button>
+            <button
+              type="button"
               aria-label={`${search.name} aramasını sil`}
               onClick={() => void handleDeleteSearch(search.id)}
             >
@@ -867,6 +885,25 @@ export default function JobsTab() {
           </span>
         ))}
       </div>
+
+      {editingSearchId && (() => {
+        const s = savedSearches.find((x) => x.id === editingSearchId);
+        if (!s) return null;
+        return (
+          <div className="saved-search-prefs-panel">
+            <strong>{s.name} bildirim ayarları</strong>
+            <label><input type="checkbox" checked={s.notify_in_app} onChange={(e) => void handleUpdateSearch(s.id, { notify_in_app: e.target.checked })} /> Uygulama içi bildirim</label>
+            <label><input type="checkbox" checked={s.notify_email} onChange={(e) => void handleUpdateSearch(s.id, { notify_email: e.target.checked })} /> E-posta bildirimi</label>
+            <label>
+              Sıklık
+              <select value={s.frequency} onChange={(e) => void handleUpdateSearch(s.id, { frequency: e.target.value as "instant" | "daily" })}>
+                <option value="instant">Anlık</option>
+                <option value="daily">Günlük özet</option>
+              </select>
+            </label>
+          </div>
+        );
+      })()}
 
       {applicationMessage && <div className="message success">{applicationMessage}</div>}
 

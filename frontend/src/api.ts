@@ -544,6 +544,7 @@ export interface Application {
   notes: string | null;
   applied_at: string | null;
   follow_up_at: string | null;
+  interview_at: string | null;
   created_at: string;
   updated_at: string;
   events: ApplicationEvent[];
@@ -573,6 +574,7 @@ export async function updateApplication(
     status?: ApplicationStatus;
     notes?: string | null;
     follow_up_at?: string | null;
+    interview_at?: string | null;
   }
 ) {
   return request<Application>(
@@ -715,6 +717,9 @@ export interface SavedSearch {
   id: string;
   name: string;
   criteria: Record<string, unknown>;
+  notify_in_app: boolean;
+  notify_email: boolean;
+  frequency: "instant" | "daily";
   created_at: string;
 }
 
@@ -732,6 +737,16 @@ export async function createSavedSearch(name: string, criteria: Record<string, u
 
 export async function deleteSavedSearch(id: string) {
   return request<{ deleted: boolean }>(`/saved-searches/${id}`, { method: "DELETE" }, true);
+}
+
+export async function updateSavedSearch(
+  id: string,
+  data: { notify_in_app?: boolean; notify_email?: boolean; frequency?: "instant" | "daily" }
+) {
+  return request<SavedSearch>(`/saved-searches/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(data),
+  }, true);
 }
 
 export interface JobNotification {

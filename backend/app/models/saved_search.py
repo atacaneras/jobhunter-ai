@@ -28,6 +28,10 @@ class SavedSearch(Base):
 
     criteria: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
 
+    notify_in_app: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    notify_email: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    frequency: Mapped[str] = mapped_column(default="instant", nullable=False)
+
     last_checked_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )

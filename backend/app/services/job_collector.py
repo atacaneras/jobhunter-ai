@@ -8,6 +8,7 @@ from app.models.source_sync_event import SourceSyncEvent
 from app.services.job_sources.arbeitnow import ArbeitnowSource
 from app.services.job_sources.ashby import AshbySource
 from app.services.job_sources.himalayas import HimalayasSource
+from app.services.job_sources.isbul import IsbulSource
 from app.services.job_sources.jobicy import JobicySource
 from app.services.job_sources.remoteok import RemoteOKSource
 from app.services.job_sources.remotive import RemotiveSource
@@ -29,6 +30,7 @@ def get_sources() -> list[JobSource]:
         RemotiveSource(),
         WorkingNomadsSource(),
         AshbySource(),
+        IsbulSource(),
     ]
 
 

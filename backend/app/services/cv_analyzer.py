@@ -1,4 +1,5 @@
 import json
+import logging
 import time
 
 from google import genai
@@ -7,6 +8,8 @@ from pydantic import ValidationError
 
 from app.core.config import settings
 from app.schemas.cv_analysis import CVAnalysisResponse
+
+logger = logging.getLogger(__name__)
 
 
 def analyze_cv(cv_text: str) -> CVAnalysisResponse:
@@ -87,8 +90,9 @@ CV TEXT:
 """
 
     last_error: Exception | None = None
+    backoffs = [2, 5]
 
-    for attempt in range(2):
+    for attempt in range(3):
         try:
             response = client.models.generate_content(
                 model=settings.gemini_model,
@@ -113,9 +117,16 @@ CV TEXT:
             raise
         except Exception as exc:
             # Gecici saglayici hatalari (ozellikle 429 kota siniri) icin
-            # kisa beklemeyle bir kez daha dene.
+            # artan beklemeyle yeniden dene; hatayi log'a yaz ki 502'nin
+            # gercek sebebi (kota/mi gecersiz anahtar) gorulebilsin.
             last_error = exc
-            if attempt == 0:
-                time.sleep(2)
+            logger.warning(
+                "Gemini analysis attempt %s failed: %s: %s",
+                attempt + 1,
+                type(exc).__name__,
+                exc,
+            )
+            if attempt < len(backoffs):
+                time.sleep(backoffs[attempt])
 
     raise last_error  # type: ignore[misc]

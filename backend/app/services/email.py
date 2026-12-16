@@ -9,6 +9,7 @@ from app.core.config import settings
 logger = logging.getLogger(__name__)
 
 RESEND_API_URL = "https://api.resend.com/emails"
+BREVO_API_URL = "https://api.brevo.com/v3/smtp/email"
 DEFAULT_FROM = "onboarding@resend.dev"
 
 
@@ -17,13 +18,21 @@ def smtp_configured() -> bool:
 
 
 def email_configured() -> bool:
-    """Resend veya SMTP tanimli mi? Degilse uygulama dev-token modundadir."""
+    """Resend, Brevo veya SMTP tanimli mi? Degilse dev-token modu."""
 
-    return bool(settings.resend_api_key or settings.smtp_host)
+    return bool(settings.resend_api_key or settings.brevo_api_key or settings.smtp_host)
 
 
 def _from_address() -> str:
     return settings.email_from or settings.smtp_from or DEFAULT_FROM
+
+
+def _from_email() -> str:
+    """Brevo sender.email icin yalnizca adresi dondurur."""
+    raw = _from_address().strip()
+    if "<" in raw and ">" in raw:
+        return raw.split("<", 1)[1].split(">", 1)[0].strip()
+    return raw
 
 
 def _send_via_resend(to: str, subject: str, body: str) -> bool:
@@ -46,6 +55,30 @@ def _send_via_resend(to: str, subject: str, body: str) -> bool:
         return True
     except Exception:
         logger.exception("Resend e-postasi gonderilemedi: %s", to)
+        return False
+
+
+def _send_via_brevo(to: str, subject: str, body: str) -> bool:
+    try:
+        response = httpx.post(
+            BREVO_API_URL,
+            headers={
+                "api-key": settings.brevo_api_key or "",
+                "Content-Type": "application/json",
+                "Accept": "application/json",
+            },
+            json={
+                "sender": {"email": _from_email()},
+                "to": [{"email": to}],
+                "subject": subject,
+                "textContent": body,
+            },
+            timeout=15.0,
+        )
+        response.raise_for_status()
+        return True
+    except Exception:
+        logger.exception("Brevo e-postasi gonderilemedi: %s", to)
         return False
 
 
@@ -89,6 +122,9 @@ def send_email(to: str, subject: str, body: str) -> bool:
 
     if settings.resend_api_key:
         return _send_via_resend(to, subject, body)
+
+    if settings.brevo_api_key:
+        return _send_via_brevo(to, subject, body)
 
     if smtp_configured():
         return _send_via_smtp(to, subject, body)

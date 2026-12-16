@@ -68,3 +68,28 @@ def test_forgot_password_dev_token_depends_on_provider(
     )
     assert response.status_code == 200, response.text
     assert response.json().get("dev_token") is None
+
+def test_send_email_via_brevo(monkeypatch) -> None:
+    captured: dict = {}
+
+    def fake_post(url, **kwargs):
+        captured["url"] = url
+        captured["kwargs"] = kwargs
+        return _FakeResponse()
+
+    monkeypatch.setattr(settings, "resend_api_key", None)
+    monkeypatch.setattr(settings, "brevo_api_key", "xkeysib-test")
+    monkeypatch.setattr(settings, "smtp_host", None)
+    monkeypatch.setattr(settings, "email_from", "ben@gmail.com")
+    monkeypatch.setattr(email_service.httpx, "post", fake_post)
+
+    assert email_configured() is True
+    assert send_email("user@example.com", "Dogrulama", "Kod: 123456") is True
+
+    assert captured["url"] == "https://api.brevo.com/v3/smtp/email"
+    headers = captured["kwargs"]["headers"]
+    assert headers["api-key"] == "xkeysib-test"
+    payload = captured["kwargs"]["json"]
+    assert payload["sender"]["email"] == "ben@gmail.com"
+    assert payload["to"] == [{"email": "user@example.com"}]
+    assert payload["textContent"] == "Kod: 123456"

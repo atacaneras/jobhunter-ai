@@ -132,5 +132,5 @@ docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
 - Caddy otomatik HTTPS (Lets Encrypt) saglar; /api backend'e, geri kalan frontend'e gider.
 - Gunluk yedek: scripts/backup.sh (cron ornegi betigin icinde).
 - Sentry: SENTRY_DSN (backend) ve VITE_SENTRY_DSN (frontend) tanimliysa aktif.
-- E-posta: RESEND_API_KEY (ucretsiz Resend katmani) veya SMTP ayarlari; ikisi de yoksa dogrulama/sifir sifirlama kodlari dev-token modunda doner.
+- E-posta (alan adi gerekmez): `BREVO_API_KEY` (Brevo, gunde 300 ucretsiz; tek gonderici e-postani dogrulaman yeterli). Alternatif: `RESEND_API_KEY` (alan adi dogrulamasi gerekir) veya SMTP. Hicbiri yoksa dogrulama/sifre sifirlama kodlari dev-token modunda doner.
 - Saglik: GET /api/health veritabani + Redis durumunu doner.

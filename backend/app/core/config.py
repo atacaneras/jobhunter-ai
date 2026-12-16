@@ -28,6 +28,8 @@ class Settings(BaseSettings):
     # Resend (ucretsiz katman, API anahtari ile HTTPS uzerinden gonderim).
     # Tanimliysa SMTP yerine Resend kullanilir.
     resend_api_key: str | None = None
+    # Brevo (ucretsiz 300/gun; alan adi gerekmez, tek gonderici dogrulamasi yeterli).
+    brevo_api_key: str | None = None
     email_from: str | None = None
 
     frontend_base_url: str = "http://localhost:5173"

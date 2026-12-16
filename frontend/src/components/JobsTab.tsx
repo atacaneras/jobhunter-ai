@@ -139,22 +139,29 @@ export function CompanyAvatar({ company, large = false }: { company: string; lar
 }
 
 function MatchActionItems({ job }: { job: JobMatch }) {
-  if (job.missing_skills.length === 0) {
-    return (
-      <p className="match-positive">
-        Eksik beceri görünmüyor; profilin bu ilanla uyumlu. Başvuruya hazırsın.
-      </p>
-    );
-  }
+  const whyLow = job.why_low ?? [];
 
   return (
     <>
-      <div className="job-skills missing-skills">
-        <strong>Eksik beceriler:</strong>
-        {job.missing_skills.map((skill, index) => (
-          <span key={`x-${index}`}>{skill}</span>
-        ))}
-      </div>
+      {job.missing_skills.length === 0 ? (
+        <p className="match-positive">
+          Eksik beceri görünmüyor; profilin bu ilanla uyumlu. Başvuruya hazırsın.
+        </p>
+      ) : (
+        <div className="job-skills missing-skills">
+          <strong>Eksik beceriler:</strong>
+          {job.missing_skills.map((skill, index) => (
+            <span key={`x-${index}`}>{skill}</span>
+          ))}
+        </div>
+      )}
+      {whyLow.length > 0 && (
+        <ul className="match-suggestions why-low">
+          {whyLow.map((item, index) => (
+            <li key={`w-${index}`}>{item}</li>
+          ))}
+        </ul>
+      )}
       {job.suggestions?.length > 0 && (
         <ul className="match-suggestions">
           {job.suggestions.map((suggestion, index) => (
@@ -165,7 +172,6 @@ function MatchActionItems({ job }: { job: JobMatch }) {
     </>
   );
 }
-
 function isNewJob(job: DetailJob): boolean {
   const value = job.published_at || job.created_at;
   if (!value) return false;

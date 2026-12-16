@@ -130,11 +130,16 @@ export default function ProfileTab() {
                 >
                   <div style={{ width: `${completeness}%` }} />
                 </div>
-                <p>
+                                <p>
                   {completeness === 100
                     ? "Profilin tamam. Eşleşmelerin en iyi hâlinde."
                     : `Eksikler: ${missingLabels.join(", ")}.`}
                 </p>
+                {completeness < 100 && (
+                  <p className="completeness-tip">
+                    Eşleşme skorunu artırmak için önce becerileri, hedef pozisyonu ve deneyim seviyesini doldur.
+                  </p>
+                )}
               </section>
               )}
 

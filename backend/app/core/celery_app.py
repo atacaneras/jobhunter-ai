@@ -35,5 +35,9 @@ celery_app.conf.update(
             "task": "app.tasks.job_tasks.follow_up_reminders_task",
             "schedule": crontab(hour=9, minute=0),
         },
+        "deactivate-broken-jobs-daily": {
+            "task": "app.tasks.job_tasks.deactivate_broken_jobs_task",
+            "schedule": crontab(hour=4, minute=30),
+        },
     },
 )

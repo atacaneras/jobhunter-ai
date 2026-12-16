@@ -2,6 +2,7 @@ import hashlib
 import secrets
 from datetime import datetime, timedelta, timezone
 
+import httpx
 import jwt
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
@@ -30,6 +31,7 @@ from app.schemas.auth import (
     ForgotPasswordRequest,
     ResetPasswordRequest,
     VerifyEmailRequest,
+    GoogleAuthRequest,
     ForgotPasswordResponse,
     MessageResponse,
     TokenMessageResponse,
@@ -210,6 +212,7 @@ def login(
     if (
         user is None
         or not user.is_active
+        or not user.hashed_password
         or not verify_password(request.password, user.hashed_password)
     ):
         raise HTTPException(
@@ -217,6 +220,77 @@ def login(
             detail="Incorrect email or password",
         )
 
+    return build_token_response(str(user.id), user.token_version)
+
+
+@router.post("/google", response_model=TokenResponse)
+def google_login(
+    request: GoogleAuthRequest,
+    db: Session = Depends(get_db),
+):
+    if not settings.google_client_id:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Google ile giriş şu anda yapılandırılmamış.",
+        )
+
+    try:
+        response = httpx.get(
+            "https://oauth2.googleapis.com/tokeninfo",
+            params={"id_token": request.credential},
+            timeout=10.0,
+        )
+        response.raise_for_status()
+        info = response.json()
+    except Exception:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Google oturumu doğrulanamadı.",
+        )
+
+    if info.get("aud") != settings.google_client_id:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Google oturumu bu uygulama için geçerli değil.",
+        )
+
+    email = (info.get("email") or "").lower().strip()
+    google_id = str(info.get("sub") or "").strip()
+    email_verified = str(info.get("email_verified", "")).lower() == "true"
+
+    if not email or not google_id:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Google hesabından e-posta bilgisi alınamadı.",
+        )
+
+    user = db.scalar(select(User).where(User.google_id == google_id))
+    if user is None:
+        user = db.scalar(select(User).where(User.email == email))
+        if user is not None:
+            user.google_id = google_id
+            if email_verified:
+                user.email_verified = True
+        else:
+            user = User(
+                email=email,
+                hashed_password=None,
+                google_id=google_id,
+                is_active=True,
+                email_verified=email_verified,
+            )
+            db.add(user)
+            db.flush()
+            # Profil lazily oluşturuluyor; mevcut akışla uyumlu.
+
+    if not user.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Hesap devre dışı.",
+        )
+
+    db.commit()
+    db.refresh(user)
     return build_token_response(str(user.id), user.token_version)
 
 

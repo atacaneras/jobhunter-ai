@@ -30,6 +30,10 @@ class VerifyEmailRequest(BaseModel):
     token: str = Field(min_length=1, max_length=512)
 
 
+class GoogleAuthRequest(BaseModel):
+    credential: str = Field(min_length=10)
+
+
 class ForgotPasswordResponse(BaseModel):
     message: str
     dev_token: str | None = None

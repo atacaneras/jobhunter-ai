@@ -1146,3 +1146,7 @@ button {
 .cover-letter-lang button { border:none; background:transparent; color:#475069; font-weight:600; font-size:13px; padding:6px 12px; border-radius:999px; cursor:pointer; }
 .cover-letter-lang button.active { background:#14213d; color:#fff; }
 .cover-letter-lang button:disabled { opacity:0.6; cursor:wait; }
+.google-auth-wrap { display:flex; flex-direction:column; gap:14px; margin: 4px 0 6px; }
+.google-auth-button { min-height: 44px; display:flex; justify-content:flex-start; }
+.auth-divider { display:flex; align-items:center; gap:12px; color:#8a93a5; font-size:13px; }
+.auth-divider::before, .auth-divider::after { content:""; flex:1; height:1px; background:#e6e2d8; }

@@ -36,10 +36,30 @@ def get_source_names() -> list[str]:
     return [source.name for source in get_sources()]
 
 
+_COMPANY_SUFFIXES = {
+    "inc", "incorporated", "ltd", "limited", "llc", "gmbh", "corp", "corporation",
+    "co", "company", "technologies", "technology", "solutions", "labs", "studio",
+}
+_TITLE_NOISE = {
+    "remote", "hybrid", "onsite", "on-site", "full-time", "part-time", "contract",
+    "mfd", "fmd", "mw", "wd", "mwd",
+}
+
+
 def _dedupe_norm(value: str | None) -> str:
     text = normalize(value or "")
     text = "".join(char if char.isalnum() or char == " " else " " for char in text)
     return " ".join(text.split())
+
+
+def _dedupe_company(value: str | None) -> str:
+    parts = [p for p in _dedupe_norm(value).split() if p not in _COMPANY_SUFFIXES]
+    return " ".join(parts) or _dedupe_norm(value)
+
+
+def _dedupe_title(value: str | None) -> str:
+    parts = [p for p in _dedupe_norm(value).split() if p not in _TITLE_NOISE]
+    return " ".join(parts) or _dedupe_norm(value)
 
 
 def find_cross_source_duplicate(existing: list[Job], data: dict) -> Job | None:
@@ -49,8 +69,8 @@ def find_cross_source_duplicate(existing: list[Job], data: dict) -> Job | None:
     (ikisi de remote) ya da konumlar da ayni olmali. Boylece ayni
     unvanli farkli sehirdeki gercek farkli ilanlar birlestirilmez.
     """
-    norm_company = _dedupe_norm(data.get("company") or "")
-    norm_title = _dedupe_norm(data.get("title") or "")
+    norm_company = _dedupe_company(data.get("company") or "")
+    norm_title = _dedupe_title(data.get("title") or "")
 
     if not norm_company or not norm_title:
         return None
@@ -61,9 +81,9 @@ def find_cross_source_duplicate(existing: list[Job], data: dict) -> Job | None:
     for job in existing:
         if job.source == data.get("source"):
             continue
-        if _dedupe_norm(job.company or "") != norm_company:
+        if _dedupe_company(job.company or "") != norm_company:
             continue
-        if _dedupe_norm(job.title or "") != norm_title:
+        if _dedupe_title(job.title or "") != norm_title:
             continue
         job_work_mode = (job.work_mode or "").casefold()
         if work_mode == "remote" and job_work_mode == "remote":

@@ -82,6 +82,7 @@ class JobMatchResponse(JobResponse):
     missing_skills: list[str] = Field(default_factory=list)
     suggestions: list[str] = Field(default_factory=list)
     match_reasons: list[str] = Field(default_factory=list)
+    why_low: list[str] = Field(default_factory=list)
 
 
 class JobMatchSearchResponse(BaseModel):

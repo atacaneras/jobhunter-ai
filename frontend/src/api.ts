@@ -194,6 +194,16 @@ export async function login(email: string, password: string) {
   return tokens;
 }
 
+export async function googleLogin(credential: string) {
+  const tokens = await request<AuthTokens>("/auth/google", {
+    method: "POST",
+    body: JSON.stringify({ credential }),
+  });
+
+  saveTokens(tokens);
+  return tokens;
+}
+
 export async function getMe() {
   return request<User>("/auth/me", {}, true);
 }
@@ -439,6 +449,7 @@ export interface JobMatch extends Job {
   missing_skills: string[];
   suggestions: string[];
   match_reasons: string[];
+  why_low: string[];
 }
 
 export interface JobMatchSearchResponse {

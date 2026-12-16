@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { getMe, login, register } from "../api";
+import { getMe, googleLogin, login, register } from "../api";
 import type { User } from "../api";
 import { forgotPassword, resetPassword } from "../securityApi";
 import "./Security.css";
@@ -50,6 +50,74 @@ export default function AuthScreen({ onAuthenticated }: AuthScreenProps) {
     setNewPassword("");
     setDevToken("");
   }
+
+  const googleButtonRef = useRef<HTMLDivElement | null>(null);
+  const googleClientId = (import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined) || "";
+
+  useEffect(() => {
+    if (!googleClientId || forgotOpen || !googleButtonRef.current) return;
+
+    const win = window as unknown as {
+      google?: {
+        accounts: {
+          id: {
+            initialize: (config: Record<string, unknown>) => void;
+            renderButton: (el: HTMLElement, config: Record<string, unknown>) => void;
+          };
+        };
+      };
+    };
+
+    const render = () => {
+      if (!win.google || !googleButtonRef.current) return;
+      googleButtonRef.current.innerHTML = "";
+      win.google.accounts.id.initialize({
+        client_id: googleClientId,
+        callback: async (response: { credential?: string }) => {
+          if (!response.credential) return;
+          setError("");
+          setSuccess("");
+          setLoading(true);
+          try {
+            await googleLogin(response.credential);
+            const me = await getMe();
+            onAuthenticated(me);
+          } catch (err) {
+            setError(err instanceof Error ? err.message : "Google ile giriş başarısız.");
+          } finally {
+            setLoading(false);
+          }
+        },
+      });
+      win.google.accounts.id.renderButton(googleButtonRef.current, {
+        theme: "outline",
+        size: "large",
+        shape: "pill",
+        text: "continue_with",
+        width: 360,
+        locale: "tr",
+      });
+    };
+
+    if (win.google) {
+      render();
+      return;
+    }
+
+    const existing = document.querySelector('script[data-google-gis="true"]') as HTMLScriptElement | null;
+    if (existing) {
+      existing.addEventListener("load", render);
+      return () => existing.removeEventListener("load", render);
+    }
+
+    const script = document.createElement("script");
+    script.src = "https://accounts.google.com/gsi/client";
+    script.async = true;
+    script.defer = true;
+    script.dataset.googleGis = "true";
+    script.onload = render;
+    document.head.appendChild(script);
+  }, [googleClientId, forgotOpen, mode, onAuthenticated]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -328,6 +396,13 @@ export default function AuthScreen({ onAuthenticated }: AuthScreenProps) {
                   Kayıt ol
                 </button>
               </div>
+
+              {googleClientId && (
+                <div className="google-auth-wrap">
+                  <div ref={googleButtonRef} className="google-auth-button" />
+                  <div className="auth-divider"><span>veya e-posta ile</span></div>
+                </div>
+              )}
 
               <form onSubmit={handleSubmit}>
                 <label htmlFor="email">E-posta adresi</label>

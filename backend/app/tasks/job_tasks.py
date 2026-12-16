@@ -58,3 +58,22 @@ def follow_up_reminders_task(self):
         raise self.retry(exc=exc, countdown=120)
     finally:
         db.close()
+
+from app.services.job_health import deactivate_broken_jobs
+
+
+@celery_app.task(
+    name="app.tasks.job_tasks.deactivate_broken_jobs_task",
+    bind=True,
+    max_retries=1,
+)
+def deactivate_broken_jobs_task(self):
+    db = SessionLocal()
+    try:
+        result = deactivate_broken_jobs(db)
+        return {"status": "completed", **result}
+    except Exception as exc:
+        db.rollback()
+        raise self.retry(exc=exc, countdown=300)
+    finally:
+        db.close()

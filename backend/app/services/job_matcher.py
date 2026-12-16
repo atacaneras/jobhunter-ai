@@ -469,23 +469,35 @@ def calculate_job_match(profile, job) -> dict:
         match_score = 0
 
     reasons = []
+    why_low = []
 
     if matched_skills:
-        reasons.append(
-            f"{len(matched_skills)} becerin ilanda belirtiliyor."
-        )
+        reasons.append(f"{len(matched_skills)} becerin ilanda belirtiliyor.")
+    elif job.skills:
+        why_low.append("İlanda geçen beceriler profilinde görünmüyor.")
 
     if title_score is not None and title_score >= 70:
         reasons.append("Pozisyon hedeflerinle uyumlu.")
+    elif title_score is not None and title_score < 40:
+        why_low.append("Pozisyon başlığı hedeflerinden uzak.")
 
     if experience_score is not None and experience_score >= 70:
         reasons.append("Deneyim seviyen ilanla uyumlu.")
+    elif experience_score is not None and experience_score < 40:
+        why_low.append("Deneyim seviyesi tam uyuşmuyor.")
 
     if location_score == 100:
         reasons.append("Tercih ettiğin konumla eşleşiyor.")
+    elif location_score == 0 and (profile.preferred_locations or []):
+        why_low.append("Konum tercihinle eşleşmiyor.")
 
     if work_mode_score == 100:
         reasons.append("Tercih ettiğin çalışma modeliyle eşleşiyor.")
+    elif work_mode_score == 0 and (profile.preferred_work_modes or []):
+        why_low.append("Çalışma modeli tercihinle eşleşmiyor.")
+
+    if not profile.skills and not profile.target_job_titles and not profile.experience_level:
+        why_low = ["Profilin çok boş; beceri ve hedef ekledikçe eşleşme doğruluğu artar."]
 
     return {
         "match_score": match_score,
@@ -493,4 +505,5 @@ def calculate_job_match(profile, job) -> dict:
         "missing_skills": missing_skills,
         "suggestions": build_match_suggestions(missing_skills),
         "match_reasons": reasons,
+        "why_low": why_low[:3],
     }

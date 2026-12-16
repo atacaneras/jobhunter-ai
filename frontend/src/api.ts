@@ -596,6 +596,7 @@ export interface SourceStatus {
   source: string;
   last_attempt_at: string | null;
   last_successful_full_sync_at: string | null;
+  supports_full_sync: boolean;
   last_status: string | null;
   last_error: string | null;
   last_jobs_count: number;

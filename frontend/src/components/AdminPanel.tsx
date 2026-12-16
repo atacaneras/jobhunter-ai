@@ -446,7 +446,11 @@ export default function AdminPanel() {
                   <td>
                     {source.active_jobs} / {source.total_jobs}
                   </td>
-                  <td>{formatDate(source.last_successful_full_sync_at)}</td>
+                  <td>
+                    {source.supports_full_sync
+                      ? formatDate(source.last_successful_full_sync_at)
+                      : <span className="admin-muted">Artımlı senkron</span>}
+                  </td>
                   <td>
                     <div className="admin-row-actions">
                       <button

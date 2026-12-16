@@ -19,7 +19,7 @@ from app.schemas.admin import (
     SourceSyncEventResponse,
 )
 from app.schemas.job import AdminJobReportResponse, ReportResolveRequest
-from app.services.job_collector import get_source_names
+from app.services.job_collector import get_source_names, get_sources
 from app.tasks.job_tasks import collect_jobs_task
 
 router = APIRouter(prefix="/admin", tags=["Admin"])
@@ -86,6 +86,7 @@ def list_sources(
         state.source: state for state in db.query(SourceSyncState).all()
     }
     total_counts, active_counts = _job_counts(db)
+    supports_full = {source.name: source.supports_full_sync for source in get_sources()}
     items = []
 
     for source_name in _source_names(db):
@@ -106,6 +107,7 @@ def list_sources(
                 last_successful_full_sync_at=(
                     state.last_successful_full_sync_at if state else None
                 ),
+                supports_full_sync=supports_full.get(source_name, False),
                 last_status=state.last_status if state else None,
                 last_error=state.last_error if state else None,
                 last_jobs_count=state.last_jobs_count if state else 0,

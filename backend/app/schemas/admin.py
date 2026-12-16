@@ -20,6 +20,7 @@ class SourceStatusResponse(BaseModel):
     source: str
     last_attempt_at: datetime | None
     last_successful_full_sync_at: datetime | None
+    supports_full_sync: bool = False
     last_status: str | None
     last_error: str | None
     last_jobs_count: int

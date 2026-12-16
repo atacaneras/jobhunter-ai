@@ -1359,3 +1359,8 @@ button {
   outline: 2px solid rgba(15,118,110,.14);
   border-color: #8fb7ad;
 }
+.jobs-sort-bar{display:flex;align-items:center;gap:8px;margin:0 0 14px;flex-wrap:wrap;}
+.jobs-sort-bar span{font-size:13px;color:#6f6a61;font-weight:600;}
+.jobs-sort-bar button{min-height:34px;padding:0 12px;border-radius:999px;border:1px solid #d8ddd8;background:#fff;color:#3d4756;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;}
+.jobs-sort-bar button.active{background:#14213d;color:#fff;border-color:#14213d;}
+.saved-search-badge{margin-left:6px;min-width:18px;height:18px;padding:0 6px;border-radius:999px;background:#0f766e;color:#fff;font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;}

@@ -721,6 +721,7 @@ export interface SavedSearch {
   notify_email: boolean;
   frequency: "instant" | "daily";
   created_at: string;
+  new_count: number;
 }
 
 export async function getSavedSearches() {

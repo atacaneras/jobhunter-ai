@@ -6,7 +6,10 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_current_user
 from app.core.database import get_db
 from app.models.saved_search import Notification, SavedSearch
+from app.models.job import Job
+from app.models.profile import UserProfile
 from app.models.user import User
+from app.services.notifications import _matches_criteria
 from app.schemas.job import (
     NotificationResponse,
     SavedSearchCreate,
@@ -47,12 +50,24 @@ def list_saved_searches(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    return (
+    searches = (
         db.query(SavedSearch)
         .filter(SavedSearch.user_id == current_user.id)
         .order_by(SavedSearch.created_at.desc())
         .all()
     )
+
+    profile = db.query(UserProfile).filter(UserProfile.user_id == current_user.id).first()
+    results = []
+    for search in searches:
+        since = search.last_checked_at or search.created_at
+        jobs = db.query(Job).filter(Job.is_active.is_(True), Job.created_at > since).limit(200).all()
+        criteria = search.criteria or {}
+        new_count = sum(1 for job in jobs if _matches_criteria(job, criteria, profile))
+        item = SavedSearchResponse.model_validate(search)
+        item.new_count = new_count
+        results.append(item)
+    return results
 
 
 @router.patch("/saved-searches/{search_id}", response_model=SavedSearchResponse)

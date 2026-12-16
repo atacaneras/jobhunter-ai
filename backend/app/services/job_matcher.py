@@ -474,30 +474,43 @@ def calculate_job_match(profile, job) -> dict:
     if matched_skills:
         reasons.append(f"{len(matched_skills)} becerin ilanda belirtiliyor.")
     elif job.skills:
-        why_low.append("İlanda geçen beceriler profilinde görünmüyor.")
+        top_missing = ", ".join(missing_skills[:3])
+        if top_missing:
+            why_low.append(f"İlanda geçen beceriler profilde yok: {top_missing}.")
+        else:
+            why_low.append("İlanda geçen beceriler profilinde görünmüyor.")
 
     if title_score is not None and title_score >= 70:
         reasons.append("Pozisyon hedeflerinle uyumlu.")
     elif title_score is not None and title_score < 40:
-        why_low.append("Pozisyon başlığı hedeflerinden uzak.")
+        targets = ", ".join(get_list(profile.target_job_titles)[:2])
+        if targets:
+            why_low.append(f"Pozisyon başlığı hedeflerinden uzak (hedef: {targets}).")
+        else:
+            why_low.append("Pozisyon başlığı hedeflerinden uzak; profiline hedef pozisyon ekle.")
 
     if experience_score is not None and experience_score >= 70:
         reasons.append("Deneyim seviyen ilanla uyumlu.")
     elif experience_score is not None and experience_score < 40:
-        why_low.append("Deneyim seviyesi tam uyuşmuyor.")
+        if profile.experience_level and job.experience_level:
+            why_low.append(f"Deneyim seviyesi uyuşmuyor (sen: {profile.experience_level}, ilan: {job.experience_level}).")
+        else:
+            why_low.append("Deneyim seviyesi net değil; profiline deneyim seviyesi ekle.")
 
     if location_score == 100:
         reasons.append("Tercih ettiğin konumla eşleşiyor.")
     elif location_score == 0 and (profile.preferred_locations or []):
-        why_low.append("Konum tercihinle eşleşmiyor.")
+        wanted = ", ".join(get_list(profile.preferred_locations)[:2])
+        why_low.append(f"Konum tercihinle eşleşmiyor ({wanted})." if wanted else "Konum tercihinle eşleşmiyor.")
 
     if work_mode_score == 100:
         reasons.append("Tercih ettiğin çalışma modeliyle eşleşiyor.")
     elif work_mode_score == 0 and (profile.work_modes or []):
-        why_low.append("Çalışma modeli tercihinle eşleşmiyor.")
+        wanted = ", ".join(get_list(profile.work_modes)[:2])
+        why_low.append(f"Çalışma modeli uyuşmuyor ({wanted})." if wanted else "Çalışma modeli tercihinle eşleşmiyor.")
 
     if not profile.skills and not profile.target_job_titles and not profile.experience_level:
-        why_low = ["Profilin çok boş; beceri ve hedef ekledikçe eşleşme doğruluğu artar."]
+        why_low = ["Profilin çok boş; beceri, hedef pozisyon ve deneyim seviyesi ekledikçe eşleşme doğruluğu artar."]
 
     return {
         "match_score": match_score,

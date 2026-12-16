@@ -154,6 +154,7 @@ class SavedSearchResponse(BaseModel):
     notify_email: bool
     frequency: str
     created_at: datetime
+    new_count: int = 0
 
     model_config = ConfigDict(from_attributes=True)
 

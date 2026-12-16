@@ -173,6 +173,32 @@ function MatchActionItems({ job }: { job: JobMatch }) {
     </>
   );
 }
+function normDedupe(value: string | null | undefined): string {
+  return (value || "").toLocaleLowerCase("tr-TR").replace(/[^a-z0-9ğüşöçı ]+/g, " ").replace(/\s+/g, " ").trim();
+}
+
+function mergeDuplicateJobs<T extends Job>(items: T[]): (T & { duplicate_count?: number; duplicate_sources?: string[] })[] {
+  const out: (T & { duplicate_count?: number; duplicate_sources?: string[] })[] = [];
+  const seen = new Map<string, number>();
+  for (const item of items) {
+    const company = normDedupe(item.company);
+    const title = normDedupe(item.title);
+    const mode = normDedupe(item.work_mode);
+    const loc = normDedupe(item.location);
+    const key = company + "|" + title + "|" + (mode === "remote" ? "remote" : loc);
+    const idx = seen.get(key);
+    if (idx === undefined) {
+      seen.set(key, out.length);
+      out.push({ ...item, duplicate_count: 1, duplicate_sources: [item.source] });
+    } else {
+      const prev = out[idx];
+      const sources = Array.from(new Set([...(prev.duplicate_sources || []), item.source]));
+      out[idx] = { ...prev, duplicate_count: (prev.duplicate_count || 1) + 1, duplicate_sources: sources };
+    }
+  }
+  return out;
+}
+
 function isNewJob(job: DetailJob): boolean {
   const value = job.published_at || job.created_at;
   if (!value) return false;
@@ -282,12 +308,24 @@ export default function JobsTab() {
   const [similarJobs, setSimilarJobs] = useState<Job[]>([]);
   const [similarLoading, setSimilarLoading] = useState(false);
   const [copiedJobId, setCopiedJobId] = useState<string | null>(null);
+  const [seenJobs, setSeenJobs] = useState<Record<string, true>>(() => {
+    try { return JSON.parse(localStorage.getItem("jh_seen_jobs") || "{}"); } catch { return {}; }
+  });
+  function markSeen(id: string) {
+    setSeenJobs((prev) => {
+      if (prev[id]) return prev;
+      const next = { ...prev, [id]: true as const };
+      localStorage.setItem("jh_seen_jobs", JSON.stringify(Object.fromEntries(Object.keys(next).slice(-500).map(k => [k, true]))));
+      return next;
+    });
+  }
   const [reportOpen, setReportOpen] = useState(false);
   const [reportReason, setReportReason] = useState<JobReportReason>("broken_link");
   const [reportDetail, setReportDetail] = useState("");
   const [reportBusy, setReportBusy] = useState(false);
   const [reportError, setReportError] = useState("");
   const [minScore, setMinScore] = useState(urlState.minScore);
+  const [sortBy, setSortBy] = useState<"score" | "newest">("score");
   const [hideTracked, setHideTracked] = useState(urlState.hideTracked);
   const [visibleMatches, setVisibleMatches] = useState(JOB_RENDER_BATCH);
   const [visibleJobs, setVisibleJobs] = useState(JOB_RENDER_BATCH);
@@ -587,6 +625,10 @@ export default function JobsTab() {
   }, [selectedJob]);
 
   useEffect(() => {
+    if (selectedJob) markSeen(selectedJob.id);
+  }, [selectedJob?.id]);
+
+  useEffect(() => {
     if (!selectedJob) {
       setSimilarJobs([]);
       return;
@@ -621,7 +663,7 @@ export default function JobsTab() {
             <div className="job-title-block">
               <CompanyAvatar company={job.company} large />
               <div>
-                <span className="eyebrow">{job.source}</span>
+                <span className="eyebrow">{job.source}{(job as any).duplicate_count > 1 ? ` +${(job as any).duplicate_count - 1} kaynak` : ""}{!seenJobs[job.id] ? " · Yeni" : ""}</span>
                 <h2>{job.title}</h2>
                 <p>{job.company}</p>
               </div>
@@ -891,7 +933,7 @@ export default function JobsTab() {
         if (!s) return null;
         return (
           <div className="saved-search-prefs-panel">
-            <strong>{s.name} bildirim ayarları</strong>
+            <strong>{s.name} bildirim ayarları{s.new_count > 0 ? ` (${s.new_count} yeni)` : ""}</strong>
             <label><input type="checkbox" checked={s.notify_in_app} onChange={(e) => void handleUpdateSearch(s.id, { notify_in_app: e.target.checked })} /> Uygulama içi bildirim</label>
             <label><input type="checkbox" checked={s.notify_email} onChange={(e) => void handleUpdateSearch(s.id, { notify_email: e.target.checked })} /> E-posta bildirimi</label>
             <label>
@@ -904,6 +946,14 @@ export default function JobsTab() {
           </div>
         );
       })()}
+
+      {jobsView === "matches" && (
+        <div className="jobs-sort-bar">
+          <span>Sırala:</span>
+          <button type="button" className={sortBy === "score" ? "active" : ""} onClick={() => setSortBy("score")}>En yüksek eşleşme</button>
+          <button type="button" className={sortBy === "newest" ? "active" : ""} onClick={() => setSortBy("newest")}>En yeni</button>
+        </div>
+      )}
 
       {applicationMessage && <div className="message success">{applicationMessage}</div>}
 
@@ -931,7 +981,11 @@ export default function JobsTab() {
             </div>
           ) : (
             <div className="jobs-list">
-              {matchedJobs.slice(0, visibleMatches).map((job) => (
+              {mergeDuplicateJobs(
+              sortBy === "newest"
+                ? [...matchedJobs].sort((a,b)=> new Date(((b as any).published_at||b.created_at||0) as any).getTime() - new Date(((a as any).published_at||a.created_at||0) as any).getTime())
+                : matchedJobs
+            ).slice(0, visibleMatches).map((job) => (
                 <article className="job-card match-job-card" key={job.id}>
                   <div className="job-card-header">
                     <div className="job-title-block">
@@ -1064,7 +1118,7 @@ export default function JobsTab() {
             </div>
           ) : (
             <div className="jobs-list">
-              {jobs.slice(0, visibleJobs).map((job) => (
+              {mergeDuplicateJobs(jobs).slice(0, visibleJobs).map((job) => (
                 <article className="job-card" key={job.id}>
                   <div className="job-card-header">
                     <div className="job-title-block">
@@ -1074,7 +1128,7 @@ export default function JobsTab() {
                         <p>{job.company}</p>
                       </div>
                     </div>
-                    <span className="job-source">{job.source}</span>
+                    <span className="job-source">{job.source}{(job as any).duplicate_count > 1 ? ` +${(job as any).duplicate_count - 1} kaynak` : ""}{!seenJobs[job.id] ? " · Yeni" : ""}</span>
                   </div>
                   <div className="job-meta">
                     {isNewJob(job) && <span className="new-badge">Yeni</span>}

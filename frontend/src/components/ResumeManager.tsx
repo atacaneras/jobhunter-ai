@@ -213,36 +213,34 @@ export default function ResumeManager({
         getCertifications(),
       ]);
 
-      const normalize = (value: string | null | undefined) =>
-        (value ?? "").trim().toLocaleLowerCase("tr-TR");
+      // Bulanık eşleştirme: biçim farkları (tarih biçimi, "Acme Inc." vs
+      // "Acme", büyük/küçük harf) aynı kaydı iki kez yazmayı engeller.
+      const normText = (value: string | null | undefined) =>
+        (value ?? "")
+          .trim()
+          .toLocaleLowerCase("tr-TR")
+          .replace(/[.,&/()\-—]/g, " ")
+          .replace(/\s+/g, " ")
+          .trim();
 
-      const experienceKeys = new Set(
-        existingExperiences.map((item: WorkExperience) =>
-          [
-            item.job_title,
-            item.company,
-            item.start_date,
-          ].map(normalize).join("|")
-        )
-      );
+      const dateKey = (value: string | null | undefined) => {
+        const text = value ?? "";
+        const yearMonth = text.match(/(\d{4})[-/](\d{2})/);
+        if (yearMonth) return `${yearMonth[1]}-${yearMonth[2]}`;
+        const year = text.match(/(\d{4})/);
+        return year ? year[1] : "";
+      };
 
-      const educationKeys = new Set(
-        existingEducations.map((item: Education) =>
-          [
-            item.institution,
-            item.degree,
-            item.field_of_study,
-            item.start_date,
-            item.end_date,
-          ].map(normalize).join("|")
-        )
-      );
+      const samePeriod = (a: string | null | undefined, b: string | null | undefined) => {
+        const da = dateKey(a);
+        const db = dateKey(b);
+        if (!da || !db) return true;
+        return da === db || da.slice(0, 4) === db.slice(0, 4);
+      };
 
-      const certificationKeys = new Set(
-        existingCertifications.map((item: Certification) =>
-          [item.name, item.issuer].map(normalize).join("|")
-        )
-      );
+      const experiences: Array<Partial<WorkExperience>> = [...existingExperiences];
+      const educations: Array<Partial<Education>> = [...existingEducations];
+      const certifications: Array<Partial<Certification>> = [...existingCertifications];
 
       for (let index = 0; index < analysis.work_experience.length; index++) {
         const item = analysis.work_experience[index];
@@ -254,13 +252,14 @@ export default function ResumeManager({
           continue;
         }
 
-        const key = [
-          item.job_title,
-          item.company,
-          item.start_date,
-        ].map(normalize).join("|");
+        const isDuplicate = experiences.some(
+          (existing) =>
+            normText(existing.job_title) === normText(item.job_title) &&
+            normText(existing.company) === normText(item.company) &&
+            samePeriod(existing.start_date, item.start_date)
+        );
 
-        if (experienceKeys.has(key)) {
+        if (isDuplicate) {
           skipped++;
           continue;
         }
@@ -276,7 +275,7 @@ export default function ResumeManager({
         };
 
         await createWorkExperience(data);
-        experienceKeys.add(key);
+        experiences.push(data);
         added++;
       }
 
@@ -290,15 +289,16 @@ export default function ResumeManager({
           continue;
         }
 
-        const key = [
-          item.institution,
-          item.degree,
-          item.field_of_study,
-          item.start_date,
-          item.end_date,
-        ].map(normalize).join("|");
+        const isDuplicate = educations.some(
+          (existing) =>
+            normText(existing.institution) === normText(item.institution) &&
+            (!normText(existing.degree) ||
+              !normText(item.degree) ||
+              normText(existing.degree) === normText(item.degree)) &&
+            samePeriod(existing.start_date, item.start_date)
+        );
 
-        if (educationKeys.has(key)) {
+        if (isDuplicate) {
           skipped++;
           continue;
         }
@@ -313,7 +313,7 @@ export default function ResumeManager({
         };
 
         await createEducation(data);
-        educationKeys.add(key);
+        educations.push(data);
         added++;
       }
 
@@ -327,9 +327,11 @@ export default function ResumeManager({
           continue;
         }
 
-        const key = [name, null].map(normalize).join("|");
+        const isDuplicate = certifications.some(
+          (existing) => normText(existing.name) === normText(name)
+        );
 
-        if (certificationKeys.has(key)) {
+        if (isDuplicate) {
           skipped++;
           continue;
         }
@@ -345,7 +347,7 @@ export default function ResumeManager({
         };
 
         await createCertification(data);
-        certificationKeys.add(key);
+        certifications.push(data);
         added++;
       }
 
